@@ -1,0 +1,6 @@
+{
+  "name": "BriefReady",
+  "description": "Evidence-based project scope intelligence workspace for freelancers and small teams. AI extracts. Python verifies. The client decides.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
