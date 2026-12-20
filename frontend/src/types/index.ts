@@ -16,7 +16,11 @@ export const PROJECT_TYPES: ProjectType[] = [
 export const REQUEST_MIN_CHARS = 30;
 export const REQUEST_MAX_CHARS = 20_000;
 
-export type SessionStatus = 'draft_local' | 'awaiting_backend';
+export type SessionStatus =
+  | 'draft_local'
+  | 'awaiting_backend'
+  | 'analysed_backend'
+  | 'rules_fallback';
 
 export interface LocalAnalysisSession {
   id: string;
@@ -29,6 +33,7 @@ export interface LocalAnalysisSession {
   updatedAt: string;
   status: SessionStatus;
   source: 'user' | 'sample';
+  analysis?: BackendAnalyzeResponse;
 }
 
 export interface SampleRequestTemplate {
@@ -225,3 +230,41 @@ export interface ChangeRequestRecord {
   history: ChangeRequestHistoryEvent[];
 }
 
+/* -------------------------------------------------------------------------- */
+/* Confirmed Backend API Response Shapes                                      */
+/* -------------------------------------------------------------------------- */
+
+export type BackendAnalysisMode = 'ai_verified' | 'rules_only_fallback';
+
+export interface BackendAnalyzeResponse {
+  analysisMode: BackendAnalysisMode;
+  fallbackReason: string | null;
+  projectType: ProjectType;
+  inferredProjectType: ProjectType;
+  findings: AnalysisFinding[];
+  trustSummary: VerificationTrustSummary | null;
+  vagueTerms: VagueTermFinding[];
+  missingDecisions: MissingDecisionItem[];
+  briefFields: EditableBriefFields;
+  checklist: DeliverablesChecklistItem[];
+  clarifications: ClarificationQuestion[];
+}
+
+export interface BackendClarifyEvaluateResponse {
+  questionId: string;
+  suggestedStatus: 'resolved' | 'follow_up' | 'unresolved';
+  explanation: string;
+  followUpQuestion: string | null;
+  extractedEvidenceQuote: string | null;
+  evidenceOffset: EvidenceSpan | null;
+  evaluationMode: BackendAnalysisMode;
+  humanApprovalRequired: true;
+}
+
+export interface BackendScopeCompareResponse {
+  analysisMode: BackendAnalysisMode;
+  fallbackReason: string | null;
+  entries: ScopeComparisonEntry[];
+  unchangedAreas: string[];
+  humanApprovalRequired: true;
+}

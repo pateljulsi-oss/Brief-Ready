@@ -3,6 +3,7 @@ import {
   type ApiCallOptions,
   type ApiServiceErrorShape,
 } from '../types/api';
+import { extractErrorMessage, safeParseJson } from '../utils/apiResponseGuard';
 
 export class BriefReadyApiError extends Error implements ApiServiceErrorShape {
   code: ApiServiceErrorShape['code'];
@@ -87,11 +88,23 @@ async function performRequest(
     });
 
     if (!response.ok) {
+      const fallbackMsg = `Backend request to ${path} failed with status ${response.status}.`;
+      let errorMsg = fallbackMsg;
+      try {
+        const rawErrorText = await response.text();
+        const parsed = safeParseJson(rawErrorText);
+        if (parsed.ok) {
+          errorMsg = extractErrorMessage(parsed.data, fallbackMsg);
+        }
+      } catch {
+        // Keep fallbackMsg if response text cannot be read
+      }
+
       throw new BriefReadyApiError({
         code: 'HTTP_ERROR',
         endpoint: path,
         status: response.status,
-        message: `Backend request to ${path} failed with status ${response.status}.`,
+        message: errorMsg,
       });
     }
 
@@ -131,9 +144,7 @@ async function performRequest(
 }
 
 /**
- * Replaceable frontend transport interface matching the planned backend endpoints.
- * Request and response payloads are intentionally untyped (unknown) until the
- * backend developer confirms the API contract.
+ * Replaceable frontend transport interface matching the backend endpoints.
  */
 export const briefReadyApi = {
   isConfigured: isBackendConfigured,
@@ -157,9 +168,6 @@ export const briefReadyApi = {
     );
   },
 
-  /**
-   * Returns the raw Response without assuming SSE, NDJSON, or any streaming format.
-   */
   async analyzeStream(payload: unknown, options?: ApiCallOptions): Promise<Response> {
     return performRequest(
       API_ENDPOINTS.analyzeStream.method,

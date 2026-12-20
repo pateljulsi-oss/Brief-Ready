@@ -1,9 +1,14 @@
-import { CheckCircle2, HelpCircle, MessageSquareWarning } from 'lucide-react';
+import { CheckCircle2, HelpCircle, Loader2, MessageSquareWarning } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '../../components/Button';
 import { Card } from '../../components/Card';
 import { SectionNotice } from '../../components/SectionNotice';
-import type { ClarificationQuestion } from '../../types';
+import { briefReadyApi } from '../../services/apiService';
+import type {
+  BackendClarifyEvaluateResponse,
+  ClarificationQuestion,
+} from '../../types';
+import { isPlainObject, safeParseJson } from '../../utils/apiResponseGuard';
 
 interface ClientReplyResolverProps {
   questions: ClarificationQuestion[];
@@ -19,10 +24,6 @@ interface ClientReplyResolverProps {
 
 type ProposedOutcome = 'resolved' | 'follow_up' | 'unresolved';
 
-/**
- * Clearly labelled demo-only client-reply heuristic.
- * Never approves or applies a status automatically — requires explicit human decision.
- */
 function evaluateReplyDemo(reply: string): {
   suggestedStatus: ProposedOutcome;
   explanation: string;
@@ -64,6 +65,16 @@ function evaluateReplyDemo(reply: string): {
   };
 }
 
+function isValidClarifyResponse(data: unknown): data is BackendClarifyEvaluateResponse {
+  return (
+    isPlainObject(data) &&
+    (data.suggestedStatus === 'resolved' ||
+      data.suggestedStatus === 'follow_up' ||
+      data.suggestedStatus === 'unresolved') &&
+    typeof data.explanation === 'string'
+  );
+}
+
 export function ClientReplyResolver({
   questions,
   onApplyHumanDecision,
@@ -78,9 +89,15 @@ export function ClientReplyResolver({
   const [proposal, setProposal] = useState<{
     suggestedStatus: ProposedOutcome;
     explanation: string;
+    followUpQuestion?: string | null;
+    evaluationMode?: string;
   } | null>(null);
   const [manualStatus, setManualStatus] = useState<ProposedOutcome>('follow_up');
   const [appliedNotice, setAppliedNotice] = useState<string | null>(null);
+  const [evalError, setEvalError] = useState<string | null>(null);
+  const [isEvaluating, setIsEvaluating] = useState(false);
+
+  const backendConfigured = briefReadyApi.isConfigured();
 
   const activeQuestion =
     selectable.find((q) => q.id === selectedId) ?? selectable[0] ?? null;
@@ -89,11 +106,46 @@ export function ClientReplyResolver({
     return null;
   }
 
-  const handleEvaluateDemo = () => {
+  const handleEvaluate = async () => {
     setAppliedNotice(null);
-    const result = evaluateReplyDemo(replyText);
-    setProposal(result);
-    setManualStatus(result.suggestedStatus);
+    setEvalError(null);
+
+    if (!backendConfigured) {
+      const result = evaluateReplyDemo(replyText);
+      setProposal(result);
+      setManualStatus(result.suggestedStatus);
+      return;
+    }
+
+    setIsEvaluating(true);
+    try {
+      const response = await briefReadyApi.clarifyEvaluate({
+        questionId: activeQuestion.id,
+        topic: activeQuestion.topic,
+        question: activeQuestion.question,
+        relatedQuote: activeQuestion.relatedQuote ?? null,
+        clientReply: replyText,
+      });
+      const parsed = safeParseJson(await response.text());
+      if (!parsed.ok || !isValidClarifyResponse(parsed.data)) {
+        throw new Error('Backend returned an unexpected reply-evaluation payload.');
+      }
+      setProposal({
+        suggestedStatus: parsed.data.suggestedStatus,
+        explanation: parsed.data.explanation,
+        followUpQuestion: parsed.data.followUpQuestion,
+        evaluationMode: parsed.data.evaluationMode,
+      });
+      setManualStatus(parsed.data.suggestedStatus);
+    } catch (error) {
+      setEvalError(
+        error instanceof Error
+          ? error.message
+          : 'Could not evaluate the client reply.'
+      );
+    } finally {
+      setIsEvaluating(false);
+    }
   };
 
   const handleConfirmDecision = () => {
@@ -132,7 +184,9 @@ export function ClientReplyResolver({
     <Card padding="lg" className="space-y-5">
       <div className="space-y-1.5">
         <p className="text-[12.5px] font-medium text-[#8C5B4A]">
-          Demo-only reply evaluation · Human approval required
+          {backendConfigured
+            ? 'Backend-assisted evaluation · Human approval required'
+            : 'Demo-only reply evaluation · Human approval required'}
         </p>
         <h2 className="font-editorial text-[22px] font-medium text-[#292329]">
           Resolve a client reply
@@ -144,10 +198,19 @@ export function ClientReplyResolver({
         </p>
       </div>
 
-      <SectionNotice tone="info" title="Pending backend endpoint (/clarify/evaluate)">
-        Evaluation below uses a simple local demo heuristic until the Python verification
-        backend is connected. Always read the client’s reply yourself before confirming.
-      </SectionNotice>
+      {!backendConfigured ? (
+        <SectionNotice tone="info" title="Pending backend endpoint (/clarify/evaluate)">
+          Evaluation below uses a simple local demo heuristic until{' '}
+          <code className="font-mono text-[12.5px]">VITE_API_BASE_URL</code> is
+          connected. Always read the client’s reply yourself before confirming.
+        </SectionNotice>
+      ) : null}
+
+      {evalError ? (
+        <SectionNotice tone="error" title="Could not evaluate reply">
+          {evalError}
+        </SectionNotice>
+      ) : null}
 
       {appliedNotice ? (
         <SectionNotice tone="success" title="Decision recorded locally">
@@ -170,6 +233,7 @@ export function ClientReplyResolver({
               setSelectedId(event.target.value);
               setProposal(null);
               setAppliedNotice(null);
+              setEvalError(null);
             }}
             className="min-h-[42px] w-full rounded-xl border border-[#DDD3C5] bg-[#FFFEFC] px-3.5 py-2 text-[14px] text-[#292329] focus:border-[#542846] focus:bg-white focus:outline-none"
           >
@@ -197,6 +261,7 @@ export function ClientReplyResolver({
             onChange={(event) => {
               setReplyText(event.target.value);
               setProposal(null);
+              setEvalError(null);
             }}
             placeholder="Paste the client's answer from email or chat…"
             className="w-full resize-y rounded-xl border border-[#DDD3C5] bg-[#FFFEFC] px-3.5 py-2.5 text-[14px] leading-[1.6] text-[#292329] placeholder:text-[#968E88] focus:border-[#542846] focus:bg-white focus:outline-none"
@@ -206,10 +271,17 @@ export function ClientReplyResolver({
         <div className="flex flex-wrap items-center gap-3">
           <Button
             variant="secondary"
-            disabled={!replyText.trim()}
-            onClick={handleEvaluateDemo}
+            disabled={!replyText.trim() || isEvaluating}
+            onClick={handleEvaluate}
           >
-            Review reply (demo)
+            {isEvaluating ? (
+              <>
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                <span>Evaluating…</span>
+              </>
+            ) : (
+              <span>{backendConfigured ? 'Evaluate reply' : 'Review reply (demo)'}</span>
+            )}
           </Button>
         </div>
 
@@ -229,6 +301,12 @@ export function ClientReplyResolver({
                   <p className="text-[13.5px] leading-[1.55] text-[#57504D]">
                     {proposal.explanation}
                   </p>
+                  {proposal.followUpQuestion ? (
+                    <p className="text-[13px] text-[#542846]">
+                      <span className="font-medium">Suggested follow-up: </span>
+                      {proposal.followUpQuestion}
+                    </p>
+                  ) : null}
                 </div>
               );
             })()}

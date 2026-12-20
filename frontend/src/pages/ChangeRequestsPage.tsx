@@ -7,7 +7,11 @@ import { EmptyState } from '../components/EmptyState';
 import { PageHeader } from '../components/PageHeader';
 import { SectionNotice } from '../components/SectionNotice';
 import { createSampleChangeRequest } from '../data/demoFixtures';
-import { requestChangeRequestPdfExport } from '../services/exportService';
+import { briefReadyApi } from '../services/apiService';
+import {
+  downloadPdfFromResponse,
+  requestChangeRequestPdfExport,
+} from '../services/exportService';
 import { loadChangeRequests, saveChangeRequests } from '../services/storageService';
 import type { ChangeRequestRecord, ChangeRequestStatus } from '../types';
 import { formatTimestamp } from '../utils/format';
@@ -30,12 +34,14 @@ export function ChangeRequestsPage() {
   const [impactSummary, setImpactSummary] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
   const [exportNotice, setExportNotice] = useState<{
-    tone: 'info' | 'error';
+    tone: 'info' | 'success' | 'error';
     title: string;
     message: string;
   } | null>(null);
   const [pendingDelete, setPendingDelete] = useState<ChangeRequestRecord | null>(null);
   const [pdfBusyId, setPdfBusyId] = useState<string | null>(null);
+
+  const backendConfigured = briefReadyApi.isConfigured();
 
   const persist = (next: ChangeRequestRecord[]) => {
     setRecords(next);
@@ -122,15 +128,35 @@ export function ChangeRequestsPage() {
 
   const handleExportPdf = async (record: ChangeRequestRecord) => {
     setPdfBusyId(record.id);
+    setExportNotice(null);
     try {
       const result = await requestChangeRequestPdfExport(record);
       if (!result.ok) {
         setExportNotice({
           tone: 'info',
-          title: 'PDF export endpoint pending',
+          title: 'PDF export unavailable',
           message: result.message,
         });
+        return;
       }
+      const downloaded = await downloadPdfFromResponse(
+        result.response,
+        `${record.id}-change-request.pdf`
+      );
+      setExportNotice(
+        downloaded
+          ? {
+              tone: 'success',
+              title: 'Change request PDF exported',
+              message:
+                'PDF downloaded. Remember: generating a PDF does not indicate client approval.',
+            }
+          : {
+              tone: 'error',
+              title: 'PDF download failed',
+              message: 'The PDF was generated but the browser blocked saving the file.',
+            }
+      );
     } finally {
       setPdfBusyId(null);
     }
@@ -149,11 +175,29 @@ export function ChangeRequestsPage() {
         }
       />
 
-      <SectionNotice tone="info" title="Stored locally · PDF export pending backend">
-        Change requests are stored solely in your browser during this frontend phase.
-        Server-side PDF generation (
-        <code className="font-mono text-[12.5px]">/export/change-request/pdf</code>)
-        will activate once the backend connects.
+      <SectionNotice
+        tone={backendConfigured ? 'info' : 'info'}
+        title={
+          backendConfigured
+            ? 'Stored locally · Backend PDF export connected'
+            : 'Stored locally · PDF export pending backend'
+        }
+      >
+        Change requests are stored in your browser.{' '}
+        {backendConfigured ? (
+          <span>
+            Click <strong>PDF</strong> on any record to generate a downloadable
+            change-request PDF via{' '}
+            <code className="font-mono text-[12.5px]">/export/change-request/pdf</code>.
+          </span>
+        ) : (
+          <span>
+            Server-side PDF generation (
+            <code className="font-mono text-[12.5px]">/export/change-request/pdf</code>)
+            will activate once <code className="font-mono text-[12.5px]">VITE_API_BASE_URL</code>{' '}
+            is configured.
+          </span>
+        )}
       </SectionNotice>
 
       {exportNotice ? (
@@ -303,7 +347,7 @@ export function ChangeRequestsPage() {
                       onClick={() => handleExportPdf(record)}
                     >
                       <FileDown className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>{pdfBusyId === record.id ? 'Checking…' : 'PDF'}</span>
+                      <span>{pdfBusyId === record.id ? 'Exporting…' : 'PDF'}</span>
                     </Button>
 
                     <button

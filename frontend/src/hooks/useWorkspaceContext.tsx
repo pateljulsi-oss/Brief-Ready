@@ -12,6 +12,7 @@ import { useLocalSettings } from './useLocalSettings';
 import { clearAllBriefReadyLocalData } from '../services/storageService';
 import type {
   AnalysisFinding,
+  BackendAnalyzeResponse,
   LocalAnalysisSession,
   ProjectType,
   WorkspaceSettings,
@@ -23,6 +24,7 @@ export interface AnalysisDraftState {
   source: 'user' | 'sample';
   demoModeActive: boolean;
   demoFindings: AnalysisFinding[];
+  backendAnalysis: BackendAnalyzeResponse | null;
   savedResult: {
     session: LocalAnalysisSession;
     message: string;
@@ -76,6 +78,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     source: 'user',
     demoModeActive: false,
     demoFindings: buildDemoBakeryFindings(),
+    backendAnalysis: null,
     savedResult: null,
   }));
 
@@ -94,6 +97,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
         source: 'user',
         demoModeActive: false,
         demoFindings: buildDemoBakeryFindings(),
+        backendAnalysis: null,
         savedResult: null,
       });
     },
@@ -110,6 +114,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       source: 'user',
       demoModeActive: false,
       demoFindings: buildDemoBakeryFindings(),
+      backendAnalysis: null,
       savedResult: null,
     });
   }, [refreshSessions, resetSettings]);

@@ -11,6 +11,7 @@ import { RequestComposer } from '../features/analysis/RequestComposer';
 import { SessionResultPreview } from '../features/analysis/SessionResultPreview';
 import { useWorkspace } from '../hooks/useWorkspaceContext';
 import { submitRequestDraft } from '../services/analysisClient';
+import { briefReadyApi } from '../services/apiService';
 import type {
   RequirementStatus,
   SampleRequestTemplate,
@@ -36,16 +37,20 @@ export function AnalyseRequestPage() {
     source,
     demoModeActive,
     demoFindings,
+    backendAnalysis,
     savedResult,
   } = analysisDraft;
 
   const [showValidationError, setShowValidationError] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [progressMessage, setProgressMessage] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [confirmClearOpen, setConfirmClearOpen] = useState(false);
   const [liveAnnouncement, setLiveAnnouncement] = useState('');
   const lastLoadedSessionIdRef = useRef<string | null>(null);
   const isMountedRef = useRef(true);
+
+  const backendConfigured = briefReadyApi.isConfigured();
 
   useEffect(() => {
     isMountedRef.current = true;
@@ -65,17 +70,20 @@ export function AnalyseRequestPage() {
     const found = sessions.find((item) => item.id === sessionParam);
     if (found) {
       lastLoadedSessionIdRef.current = sessionParam;
-      const isBakeryDemo = found.requestText === DEMO_BAKERY_REQUEST.text;
+      const isBakeryDemo =
+        !found.analysis && found.requestText === DEMO_BAKERY_REQUEST.text;
       updateAnalysisDraft({
         projectType: found.projectType,
         requestText: found.requestText,
         source: found.source,
         demoModeActive: isBakeryDemo,
+        backendAnalysis: found.analysis ?? null,
         ...(isBakeryDemo ? { demoFindings: buildDemoBakeryFindings() } : {}),
         savedResult: {
           session: found,
-          message:
-            'Loaded saved request from your browser history. Live backend verification is not connected yet.',
+          message: found.analysis
+            ? 'Loaded saved analysis session from browser history.'
+            : 'Loaded saved request from your browser history.',
         },
       });
       setShowValidationError(false);
@@ -89,12 +97,13 @@ export function AnalyseRequestPage() {
   );
 
   const handleLoadSample = (sample: SampleRequestTemplate) => {
-    const isBakeryDemo = sample.id === DEMO_BAKERY_REQUEST.id;
+    const isBakeryDemo = !backendConfigured && sample.id === DEMO_BAKERY_REQUEST.id;
     updateAnalysisDraft({
       projectType: sample.projectType,
       requestText: sample.text,
       source: 'sample',
       savedResult: null,
+      backendAnalysis: null,
       demoModeActive: isBakeryDemo,
       ...(isBakeryDemo ? { demoFindings: buildDemoBakeryFindings() } : {}),
     });
@@ -109,6 +118,7 @@ export function AnalyseRequestPage() {
     resetAnalysisDraft(projectType);
     setShowValidationError(false);
     setSubmitError(null);
+    setProgressMessage(null);
     setConfirmClearOpen(false);
     setLiveAnnouncement('Request editor cleared.');
     if (sessionParam) {
@@ -127,7 +137,8 @@ export function AnalyseRequestPage() {
 
   const handleSubmit = async () => {
     setSubmitError(null);
-    updateAnalysisDraft({ savedResult: null });
+    setProgressMessage(null);
+    updateAnalysisDraft({ savedResult: null, backendAnalysis: null });
 
     if (!validation.valid) {
       setShowValidationError(true);
@@ -139,19 +150,30 @@ export function AnalyseRequestPage() {
 
     setShowValidationError(false);
     setIsSubmitting(true);
-    setLiveAnnouncement('Validating and saving client request locally.');
+    setLiveAnnouncement(
+      backendConfigured
+        ? 'Sending client request to BriefReady backend for extraction and verification.'
+        : 'Validating and saving client request locally.'
+    );
 
     try {
-      const response = await submitRequestDraft({
-        projectType,
-        requestText,
-        source,
-      });
+      const response = await submitRequestDraft(
+        {
+          projectType,
+          requestText,
+          source,
+        },
+        (msg) => {
+          if (isMountedRef.current) {
+            setProgressMessage(msg);
+          }
+        }
+      );
 
       const saved = addSession(response.session);
       if (!saved) {
         const storageMsg =
-          'Your request passed validation, but browser storage refused the save. Please free up space and try again.';
+          'Analysis completed, but browser storage refused to save the history entry.';
         if (isMountedRef.current) {
           setSubmitError(storageMsg);
           setLiveAnnouncement(storageMsg);
@@ -160,6 +182,8 @@ export function AnalyseRequestPage() {
       }
 
       updateAnalysisDraft({
+        demoModeActive: false,
+        backendAnalysis: response.analysis ?? null,
         savedResult: {
           session: response.session,
           message: response.message,
@@ -167,7 +191,9 @@ export function AnalyseRequestPage() {
       });
       if (isMountedRef.current) {
         setLiveAnnouncement(
-          `Request saved locally as ${response.session.title}. Local review checks are ready below. Live backend verification is not connected yet.`
+          response.backendConnected
+            ? `Analysis complete for ${response.session.title}. Brief, checklist, and clarification questions updated.`
+            : `Request saved locally as ${response.session.title}.`
         );
         if (sessionParam) {
           setSearchParams({}, { replace: true });
@@ -177,7 +203,7 @@ export function AnalyseRequestPage() {
       const message =
         error instanceof Error
           ? error.message
-          : 'An unexpected issue prevented this request from being saved.';
+          : 'An unexpected issue prevented this request from being analysed.';
       if (isMountedRef.current) {
         setSubmitError(message);
         setLiveAnnouncement(message);
@@ -185,6 +211,7 @@ export function AnalyseRequestPage() {
     } finally {
       if (isMountedRef.current) {
         setIsSubmitting(false);
+        setProgressMessage(null);
       }
     }
   };
@@ -195,6 +222,7 @@ export function AnalyseRequestPage() {
       requestText: DEMO_BAKERY_REQUEST.text,
       source: 'sample',
       savedResult: null,
+      backendAnalysis: null,
       demoFindings: buildDemoBakeryFindings(),
       demoModeActive: true,
     });
@@ -209,6 +237,28 @@ export function AnalyseRequestPage() {
   };
 
   const handleUpdateFindingStatus = (id: string, nextStatus: RequirementStatus) => {
+    if (backendAnalysis) {
+      const updatedAnalysis = {
+        ...backendAnalysis,
+        findings: backendAnalysis.findings.map((item) =>
+          item.id === id ? { ...item, status: nextStatus } : item
+        ),
+      };
+      updateAnalysisDraft({ backendAnalysis: updatedAnalysis });
+      if (savedResult) {
+        const updatedSession = {
+          ...savedResult.session,
+          updatedAt: new Date().toISOString(),
+          analysis: updatedAnalysis,
+        };
+        addSession(updatedSession);
+        updateAnalysisDraft({
+          savedResult: { ...savedResult, session: updatedSession },
+        });
+      }
+      return;
+    }
+
     updateAnalysisDraft({
       demoFindings: demoFindings.map((item) =>
         item.id === id ? { ...item, status: nextStatus } : item
@@ -217,6 +267,17 @@ export function AnalyseRequestPage() {
   };
 
   const handleResetFindingStatuses = () => {
+    if (backendAnalysis) {
+      const resetAnalysis = {
+        ...backendAnalysis,
+        findings: backendAnalysis.findings.map((item) => ({
+          ...item,
+          status: item.originalStatus,
+        })),
+      };
+      updateAnalysisDraft({ backendAnalysis: resetAnalysis });
+      return;
+    }
     updateAnalysisDraft({
       demoFindings: demoFindings.map((item) => ({
         ...item,
@@ -226,9 +287,14 @@ export function AnalyseRequestPage() {
   };
 
   const activeIsDemoFixture =
-    demoModeActive && requestText === DEMO_BAKERY_REQUEST.text;
+    demoModeActive && !backendAnalysis && requestText === DEMO_BAKERY_REQUEST.text;
+  const activeFindings = backendAnalysis
+    ? backendAnalysis.findings
+    : activeIsDemoFixture
+      ? demoFindings
+      : [];
   const shouldShowAnalysisPanel =
-    Boolean(savedResult) || activeIsDemoFixture;
+    Boolean(backendAnalysis) || Boolean(savedResult) || activeIsDemoFixture;
 
   return (
     <div className="space-y-7">
@@ -238,7 +304,7 @@ export function AnalyseRequestPage() {
       <PageHeader
         eyebrow="Analysis workspace"
         title="Analyse a client request"
-        description="Paste an email, inquiry form message, or brief summary to validate it, run local ambiguity checks, and inspect evidence side by side."
+        description="Paste an email, inquiry form message, or brief summary to extract requirements, verify quotations, and inspect evidence side by side."
         actions={
           <Button variant="secondary" size="sm" onClick={handleLoadInteractiveDemo}>
             Load interactive demo
@@ -246,11 +312,19 @@ export function AnalyseRequestPage() {
         }
       />
 
-      <SectionNotice tone="info" title="Frontend-only mode (no backend connected)">
-        BriefReady validates your input and saves up to 10 sessions inside your
-        browser. Live AI extraction and Python quotation verification require the
-        future backend service.
-      </SectionNotice>
+      {!backendConfigured ? (
+        <SectionNotice tone="info" title="Frontend-only mode (no backend connected)">
+          BriefReady validates your input and saves up to 10 sessions inside your
+          browser. Set <code className="font-mono text-[12.5px]">VITE_API_BASE_URL</code>{' '}
+          to enable live backend extraction and verification.
+        </SectionNotice>
+      ) : (
+        <SectionNotice tone="success" title="Backend API connected">
+          Connected to{' '}
+          <code className="font-mono text-[12.5px]">{briefReadyApi.getBaseUrl()}</code>.
+          Requests are verified by Python before appearing as confirmed scope.
+        </SectionNotice>
+      )}
 
       {storageError ? (
         <SectionNotice tone="error" title="Local storage unavailable">
@@ -280,6 +354,7 @@ export function AnalyseRequestPage() {
               ? { demoModeActive: false }
               : {}),
             ...(savedResult ? { savedResult: null } : {}),
+            ...(backendAnalysis ? { backendAnalysis: null } : {}),
           });
           setSubmitError(null);
         }}
@@ -294,7 +369,13 @@ export function AnalyseRequestPage() {
         relaxedFont={settings.relaxedEditorFont}
       />
 
-      {savedResult ? (
+      {isSubmitting && progressMessage ? (
+        <SectionNotice tone="info" title="Analysing request">
+          {progressMessage}
+        </SectionNotice>
+      ) : null}
+
+      {savedResult && !backendAnalysis ? (
         <SessionResultPreview
           session={savedResult.session}
           message={savedResult.message}
@@ -307,20 +388,24 @@ export function AnalyseRequestPage() {
             Request review &amp; evidence highlighting
           </h2>
           <ScopeClarityChart
-            findings={activeIsDemoFixture ? demoFindings : []}
+            findings={activeFindings}
             isDemoFixture={activeIsDemoFixture}
-            trustSummary={null}
+            trustSummary={backendAnalysis?.trustSummary ?? null}
           />
           <AnalysisWorkspacePanel
             requestText={requestText}
-            projectType={projectType}
-            findings={activeIsDemoFixture ? demoFindings : []}
+            projectType={backendAnalysis?.projectType ?? projectType}
+            findings={activeFindings}
             onUpdateFindingStatus={handleUpdateFindingStatus}
             onResetFindingStatuses={
-              activeIsDemoFixture ? handleResetFindingStatuses : undefined
+              activeFindings.length > 0 ? handleResetFindingStatuses : undefined
             }
             isDemoFixture={activeIsDemoFixture}
-            trustSummary={null}
+            trustSummary={backendAnalysis?.trustSummary ?? null}
+            analysisMode={backendAnalysis?.analysisMode}
+            fallbackReason={backendAnalysis?.fallbackReason}
+            backendVagueTerms={backendAnalysis?.vagueTerms}
+            backendMissingDecisions={backendAnalysis?.missingDecisions}
           />
         </section>
       ) : null}

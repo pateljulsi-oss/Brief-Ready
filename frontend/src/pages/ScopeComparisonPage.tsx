@@ -1,15 +1,33 @@
-import { CheckCircle2, MinusCircle, PlusCircle, RefreshCw, RotateCcw } from 'lucide-react';
+import {
+  CheckCircle2,
+  GitCompareArrows,
+  Loader2,
+  MinusCircle,
+  PlusCircle,
+  RefreshCw,
+  RotateCcw,
+} from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '../components/Button';
 import { Card } from '../components/Card';
 import { PageHeader } from '../components/PageHeader';
 import { SectionNotice } from '../components/SectionNotice';
-import { DEMO_SCOPE_COMPARISON } from '../data/demoFixtures';
 import {
+  DEMO_ORIGINAL_BRIEF_FIELDS,
+  DEMO_SCOPE_COMPARISON,
+} from '../data/demoFixtures';
+import { briefReadyApi } from '../services/apiService';
+import {
+  loadEditableBrief,
   loadScopeComparison,
   saveScopeComparison,
 } from '../services/storageService';
-import type { ReviewDecisionState, ScopeComparisonEntry } from '../types';
+import type {
+  BackendScopeCompareResponse,
+  ReviewDecisionState,
+  ScopeComparisonEntry,
+} from '../types';
+import { isPlainObject, safeParseJson } from '../utils/apiResponseGuard';
 
 const KIND_META = {
   added: {
@@ -29,11 +47,24 @@ const KIND_META = {
   },
 } as const;
 
+function isValidScopeCompareResponse(data: unknown): data is BackendScopeCompareResponse {
+  return isPlainObject(data) && Array.isArray(data.entries);
+}
+
 export function ScopeComparisonPage() {
   const [entries, setEntries] = useState<ScopeComparisonEntry[]>(
     () => loadScopeComparison() ?? DEMO_SCOPE_COMPARISON
   );
+  const [proposedText, setProposedText] = useState('');
+  const [isComparing, setIsComparing] = useState(false);
+  const [compareNotice, setCompareNotice] = useState<{
+    tone: 'info' | 'warning' | 'error' | 'success';
+    title: string;
+    message: string;
+  } | null>(null);
   const [storageWarning, setStorageWarning] = useState<string | null>(null);
+
+  const backendConfigured = briefReadyApi.isConfigured();
 
   const persist = (next: ScopeComparisonEntry[]) => {
     setEntries(next);
@@ -51,6 +82,60 @@ export function ScopeComparisonPage() {
         entry.id === id ? { ...entry, reviewState: nextState } : entry
       )
     );
+  };
+
+  const handleRunComparison = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setCompareNotice(null);
+
+    if (!backendConfigured) {
+      setCompareNotice({
+        tone: 'info',
+        title: 'Backend endpoint not connected',
+        message:
+          'Configure VITE_API_BASE_URL to run live comparisons via POST /scope/compare.',
+      });
+      return;
+    }
+
+    setIsComparing(true);
+    try {
+      const baselineBrief = loadEditableBrief() ?? DEMO_ORIGINAL_BRIEF_FIELDS;
+      const response = await briefReadyApi.scopeCompare({
+        baselineBrief,
+        proposedRequestText: proposedText,
+      });
+      const parsed = safeParseJson(await response.text());
+      if (!parsed.ok || !isValidScopeCompareResponse(parsed.data)) {
+        throw new Error('Backend returned an unexpected scope comparison payload.');
+      }
+
+      persist(parsed.data.entries);
+      setCompareNotice(
+        parsed.data.analysisMode === 'rules_only_fallback'
+          ? {
+              tone: 'warning',
+              title: 'Rules-only scope comparison',
+              message:
+                parsed.data.fallbackReason ??
+                'AI comparison was unavailable; deterministic rules compared the text instead.',
+            }
+          : {
+              tone: 'success',
+              title: 'Scope comparison complete',
+              message: `Found ${parsed.data.entries.length} proposed scope change(s). All items remain awaiting human review.`,
+            }
+      );
+    } catch (error) {
+      setCompareNotice({
+        tone: 'error',
+        title: 'Scope comparison failed',
+        message:
+          error instanceof Error ? error.message : 'Could not compare scope revisions.',
+      });
+    } finally {
+      setIsComparing(false);
+    }
   };
 
   const proposedEntries = entries.filter((entry) => entry.reviewState === 'proposed');
@@ -115,14 +200,17 @@ export function ScopeComparisonPage() {
   return (
     <div className="space-y-8">
       <PageHeader
-        eyebrow="Insights · Demo preview"
+        eyebrow={backendConfigured ? 'Insights · Scope diff' : 'Insights · Demo preview'}
         title="Scope comparison"
-        description="Review added, removed, and modified requirements between scope revisions. Proposed changes stay separate from approved decisions."
+        description="Compare a revised client request against your baseline project brief. Proposed changes stay separate from approved decisions."
         actions={
           <Button
             variant="ghost"
             size="sm"
-            onClick={() => persist(DEMO_SCOPE_COMPARISON)}
+            onClick={() => {
+              persist(DEMO_SCOPE_COMPARISON);
+              setCompareNotice(null);
+            }}
           >
             <RotateCcw className="h-4 w-4" aria-hidden="true" />
             <span>Reset demo comparison</span>
@@ -130,10 +218,59 @@ export function ScopeComparisonPage() {
         }
       />
 
-      <SectionNotice tone="warning" title="Demo fixture · Pending /scope/compare backend">
-        Entries below are illustrative examples so you can review the comparison layout
-        and manual review controls. Live diff verification requires the backend service.
-      </SectionNotice>
+      {!backendConfigured ? (
+        <SectionNotice tone="warning" title="Demo fixture · Pending /scope/compare backend">
+          Entries below are illustrative examples so you can review the comparison layout
+          and manual review controls. Configure{' '}
+          <code className="font-mono text-[12.5px]">VITE_API_BASE_URL</code> to compare
+          real requests.
+        </SectionNotice>
+      ) : null}
+
+      <Card padding="lg">
+        <form onSubmit={handleRunComparison} className="space-y-4">
+          <div className="space-y-1">
+            <h2 className="font-editorial text-[21px] font-medium text-[#292329]">
+              Compare a revised client request
+            </h2>
+            <p className="text-[13.5px] text-[#66605D]">
+              Compares your pasted revision text against the current project brief in
+              local storage. Every detected change starts as <strong>Proposed</strong>.
+            </p>
+          </div>
+
+          <textarea
+            rows={4}
+            value={proposedText}
+            onChange={(event) => setProposedText(event.target.value)}
+            placeholder="Paste a client follow-up message or revised scope request (at least 15 characters)…"
+            aria-label="Revised client request text"
+            className="w-full resize-y rounded-xl border border-[#DDD3C5] bg-[#FFFEFC] px-3.5 py-2.5 text-[14px] leading-[1.6] text-[#292329] placeholder:text-[#968E88] focus:border-[#542846] focus:bg-white focus:outline-none"
+          />
+
+          <div className="flex justify-end">
+            <Button type="submit" disabled={isComparing || !proposedText.trim()}>
+              {isComparing ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                  <span>Comparing…</span>
+                </>
+              ) : (
+                <>
+                  <GitCompareArrows className="h-4 w-4" aria-hidden="true" />
+                  <span>Compare against baseline brief</span>
+                </>
+              )}
+            </Button>
+          </div>
+        </form>
+      </Card>
+
+      {compareNotice ? (
+        <SectionNotice tone={compareNotice.tone} title={compareNotice.title}>
+          {compareNotice.message}
+        </SectionNotice>
+      ) : null}
 
       {storageWarning ? (
         <SectionNotice tone="error" title="Storage warning">
@@ -156,7 +293,7 @@ export function ScopeComparisonPage() {
         ) : (
           <Card tone="ivory" padding="md">
             <p className="text-[14px] text-[#66605D]">
-              All demo items have been moved to the reviewed section below.
+              No proposed changes awaiting review.
             </p>
           </Card>
         )}

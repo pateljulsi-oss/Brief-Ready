@@ -6,9 +6,12 @@ import { RequirementStatusBadge } from '../../components/RequirementStatusBadge'
 import { SectionNotice } from '../../components/SectionNotice';
 import type {
   AnalysisFinding,
+  BackendAnalysisMode,
   FindingCategory,
+  MissingDecisionItem,
   ProjectType,
   RequirementStatus,
+  VagueTermFinding,
   VerificationTrustSummary,
 } from '../../types';
 import { detectMissingDecisions, detectVagueTerms } from '../../utils/textAnalysis';
@@ -29,6 +32,10 @@ interface AnalysisWorkspacePanelProps {
   onResetFindingStatuses?: () => void;
   isDemoFixture?: boolean;
   trustSummary?: VerificationTrustSummary | null;
+  analysisMode?: BackendAnalysisMode;
+  fallbackReason?: string | null;
+  backendVagueTerms?: VagueTermFinding[];
+  backendMissingDecisions?: MissingDecisionItem[];
 }
 
 export function AnalysisWorkspacePanel({
@@ -39,6 +46,10 @@ export function AnalysisWorkspacePanel({
   onResetFindingStatuses,
   isDemoFixture = false,
   trustSummary = null,
+  analysisMode,
+  fallbackReason = null,
+  backendVagueTerms,
+  backendMissingDecisions,
 }: AnalysisWorkspacePanelProps) {
   const [activeTab, setActiveTab] = useState<WorkspaceTab>('findings');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
@@ -55,10 +66,13 @@ export function AnalysisWorkspacePanel({
     setSelectedSpanId(null);
   }, [requestText]);
 
-  const vagueTerms = useMemo(() => detectVagueTerms(requestText), [requestText]);
+  const vagueTerms = useMemo(
+    () => backendVagueTerms ?? detectVagueTerms(requestText),
+    [backendVagueTerms, requestText]
+  );
   const missingDecisions = useMemo(
-    () => detectMissingDecisions(requestText, projectType),
-    [requestText, projectType]
+    () => backendMissingDecisions ?? detectMissingDecisions(requestText, projectType),
+    [backendMissingDecisions, requestText, projectType]
   );
 
   const statusFilteredFindings = useMemo(
@@ -119,30 +133,58 @@ export function AnalysisWorkspacePanel({
     { key: 'missing', label: 'Missing' },
   ];
 
+  const renderBanner = () => {
+    if (isDemoFixture) {
+      return (
+        <SectionNotice
+          tone="warning"
+          title="Interactive demo fixture + client-side heuristics"
+        >
+          Structured findings below come from the static Alder Street Bakery demo
+          fixture with genuine verbatim offsets. Vague-term and missing-decision scans
+          run locally in your browser. Not produced by live AI or Python verification.
+        </SectionNotice>
+      );
+    }
+    if (analysisMode === 'ai_verified') {
+      return (
+        <SectionNotice
+          tone="success"
+          title="AI extraction verified by Python"
+        >
+          Gemini extracted candidate requirements and the Python verifier checked every
+          quotation against your source text, resolved offsets, and applied deterministic
+          vague-term and missing-decision downgrades.
+        </SectionNotice>
+      );
+    }
+    if (analysisMode === 'rules_only_fallback') {
+      return (
+        <SectionNotice
+          tone="warning"
+          title="Rules-only fallback active (AI unavailable)"
+        >
+          {fallbackReason ||
+            'AI extraction was unavailable; deterministic Python rules ran instead.'}{' '}
+          No assumptions have been elevated to confirmed requirements.
+        </SectionNotice>
+      );
+    }
+    return (
+      <SectionNotice
+        tone="info"
+        title="Client-side preview checks only (backend pending)"
+      >
+        Live AI extraction and Python verification are not connected yet. Vague-term
+        highlighting and {projectType} decision-gap checks below run locally with
+        deterministic browser rules and never turn assumptions into confirmed facts.
+      </SectionNotice>
+    );
+  };
+
   return (
     <div className="space-y-6">
-      <SectionNotice
-        tone={isDemoFixture ? 'warning' : 'info'}
-        title={
-          isDemoFixture
-            ? 'Interactive demo fixture + client-side heuristics'
-            : 'Client-side preview checks only (backend pending)'
-        }
-      >
-        {isDemoFixture ? (
-          <span>
-            Structured findings below come from the static Alder Street Bakery demo
-            fixture with genuine verbatim offsets. Vague-term and missing-decision scans
-            run locally in your browser. Not produced by live AI or Python verification.
-          </span>
-        ) : (
-          <span>
-            Live AI extraction and Python verification are not connected yet. Vague-term
-            highlighting and {projectType} decision-gap checks below run locally with
-            deterministic browser rules and never turn assumptions into confirmed facts.
-          </span>
-        )}
-      </SectionNotice>
+      {renderBanner()}
 
       <TrustPanel summary={trustSummary} />
 
@@ -279,7 +321,7 @@ export function AnalysisWorkspacePanel({
                                       ? 'Demo fixture'
                                       : finding.sourceKind === 'verified_backend'
                                         ? 'Backend verified'
-                                        : 'Local check'}
+                                        : 'Deterministic rule check'}
                                   </span>
                                   {wasChanged ? (
                                     <>
@@ -462,7 +504,7 @@ export function AnalysisWorkspacePanel({
                     No common vague terms detected
                   </p>
                   <p className="text-[13.5px] leading-[1.55] text-[#66605D]">
-                    Checked locally for: Modern, Simple, Clean, Fast, ASAP, Soon,
+                    Checked locally for: Modern, Simple, Clean, Fast, Quickly, ASAP, Soon,
                     User-friendly, Professional, Nice, Intuitive, and Scalable.
                   </p>
                 </Card>

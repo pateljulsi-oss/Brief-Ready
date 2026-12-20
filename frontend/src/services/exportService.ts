@@ -47,6 +47,30 @@ export function downloadTextFile(
   }
 }
 
+export async function downloadPdfFromResponse(
+  response: Response,
+  fallbackFilename: string
+): Promise<boolean> {
+  try {
+    const disposition = response.headers.get('content-disposition') ?? '';
+    const match = disposition.match(/filename="?([^";]+)"?/i);
+    const filename = match?.[1]?.trim() || fallbackFilename;
+
+    const blob = await response.blob();
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    window.setTimeout(() => URL.revokeObjectURL(url), 1500);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export async function requestBriefPdfExport(
   payload: unknown
 ): Promise<{ ok: false; message: string } | { ok: true; response: Response }> {

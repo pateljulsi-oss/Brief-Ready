@@ -45,9 +45,9 @@ const GETTING_STARTED_ITEMS = [
       'Tag the request as Website, Mobile App, Design / Branding, Content, or Other to keep drafts organised.',
   },
   {
-    title: 'Save locally or explore a sample',
+    title: 'Save locally or analyse with Python verification',
     detail:
-      'Part 1 saves your validated request inside this browser only. Preview the sample brief structure to see how verified output will appear.',
+      'Sessions persist in this browser only while verified requirements, briefs, and clarification questions populate automatically.',
   },
 ];
 
@@ -56,10 +56,21 @@ export function OverviewPage() {
   const [imageError, setImageError] = useState(false);
 
   const recentSessions = sessions.slice(0, 3);
+  const latestAnalysed = sessions.find((s) => Boolean(s.analysis)) ?? null;
+  const activeBackend =
+    analysisDraft.backendAnalysis ?? latestAnalysed?.analysis ?? null;
+
   const activeIsDemoFixture =
+    !activeBackend &&
     analysisDraft.demoModeActive &&
     analysisDraft.requestText === DEMO_BAKERY_REQUEST.text;
-  const activeFindings = activeIsDemoFixture ? analysisDraft.demoFindings : [];
+
+  const activeFindings = activeBackend
+    ? activeBackend.findings
+    : activeIsDemoFixture
+      ? analysisDraft.demoFindings
+      : [];
+
   const greetingName = settings.displayName.trim();
   const welcomeHeading = greetingName
     ? `Welcome back, ${greetingName}.`
@@ -100,7 +111,7 @@ export function OverviewPage() {
               className="inline-flex min-h-[46px] items-center gap-2 rounded-xl border border-[#DFD5C7] bg-[#F7F2E9] px-5 py-2.5 text-[14px] font-medium text-[#292329] transition-colors duration-150 hover:bg-[#EFE7DA]"
             >
               <BookOpen className="h-4 w-4 text-[#542846]" aria-hidden="true" />
-              <span>Preview sample brief</span>
+              <span>View project brief</span>
             </Link>
           </div>
         </div>
@@ -178,9 +189,13 @@ export function OverviewPage() {
           findings={activeFindings}
           savedDraftCount={sessions.length}
           isDemoFixture={activeIsDemoFixture}
-          trustSummary={null}
+          trustSummary={activeBackend?.trustSummary ?? null}
           sessionScopeLabel={
-            activeIsDemoFixture ? 'View active demo analysis' : undefined
+            activeBackend
+              ? 'View active analysis'
+              : activeIsDemoFixture
+                ? 'View active demo analysis'
+                : undefined
           }
         />
       </section>
@@ -237,7 +252,7 @@ export function OverviewPage() {
               Getting started
             </h2>
             <p className="mt-1 text-[14px] text-[#66605D]">
-              What works in this frontend preview today.
+              What works in this workspace today.
             </p>
           </div>
 
@@ -262,10 +277,10 @@ export function OverviewPage() {
             </ol>
 
             <div className="border-t border-[#E0D5C5] pt-4 text-[13px] leading-[1.55] text-[#66605D]">
-              <p className="font-medium text-[#351D35]">Part 1 scope note</p>
+              <p className="font-medium text-[#351D35]">Privacy &amp; verification</p>
               <p className="mt-1">
-                Live AI extraction, deterministic Python quotation verification, and
-                persistent team accounts will connect in Part 2.
+                Original client requests are never stored on the server; sessions live
+                exclusively inside your browser.
               </p>
             </div>
           </Card>
