@@ -3,6 +3,7 @@ import { X } from 'lucide-react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { NAVIGATION_SECTIONS } from '../data/navigation';
 import { BrandMark } from '../components/BrandMark';
+import { briefReadyApi } from '../services/apiService';
 
 interface SidebarProps {
   open: boolean;
@@ -15,8 +16,8 @@ export function Sidebar({ open, onClose, returnFocusRef }: SidebarProps) {
   const drawerRef = useRef<HTMLElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const wasOpenRef = useRef(false);
+  const backendConfigured = briefReadyApi.isConfigured();
 
-  // Lock background scrolling and manage focus while mobile drawer is open
   useEffect(() => {
     if (!open) {
       if (wasOpenRef.current) {
@@ -64,7 +65,6 @@ export function Sidebar({ open, onClose, returnFocusRef }: SidebarProps) {
     event: React.MouseEvent<HTMLAnchorElement>,
     targetPath: string
   ) => {
-    // Prevent redundant history pushes when already on the target route
     if (pathname === targetPath) {
       event.preventDefault();
     }
@@ -163,7 +163,9 @@ export function Sidebar({ open, onClose, returnFocusRef }: SidebarProps) {
           AI extracts. Python verifies. The client decides.
         </p>
         <p className="mt-1 text-[12px] text-[#77716E]">
-          Frontend preview · Local browser storage
+          {backendConfigured
+            ? 'Backend connected · Local browser history'
+            : 'Local browser storage · No backend URL'}
         </p>
       </div>
     </div>
@@ -175,7 +177,6 @@ export function Sidebar({ open, onClose, returnFocusRef }: SidebarProps) {
         {renderSidebarContent(false)}
       </aside>
 
-      {/* Mobile Drawer with smooth opacity & slide transition */}
       <div
         className={`fixed inset-0 z-40 lg:hidden transition-opacity duration-200 ease-out ${
           open ? 'pointer-events-auto opacity-100' : 'pointer-events-none opacity-0'

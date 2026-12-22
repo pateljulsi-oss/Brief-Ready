@@ -16,28 +16,28 @@ const TONE_STYLES: Record<
   { container: string; iconColor: string; titleColor: string; bodyColor: string }
 > = {
   info: {
-    container: 'bg-[#F7F2E9] border-[#E0D5C5]',
-    iconColor: 'text-[#542846]',
-    titleColor: 'text-[#292329]',
-    bodyColor: 'text-[#59524F]',
+    container: 'bg-light-surface-container-low border-light-outline-variant',
+    iconColor: 'text-light-tertiary',
+    titleColor: 'text-light-on-surface',
+    bodyColor: 'text-light-on-surface-variant',
   },
   warning: {
-    container: 'bg-[#FBF3EA] border-[#ECCBB8]',
-    iconColor: 'text-[#B55436]',
-    titleColor: 'text-[#3B2118]',
-    bodyColor: 'text-[#6A4A3E]',
+    container: 'bg-warning-container/65 border-warning/40',
+    iconColor: 'text-warning',
+    titleColor: 'text-on-warning-container',
+    bodyColor: 'text-on-warning-container',
   },
   error: {
-    container: 'bg-[#FBF0ED] border-[#E6C0B6]',
-    iconColor: 'text-[#A63D28]',
-    titleColor: 'text-[#4D1E15]',
-    bodyColor: 'text-[#6E362B]',
+    container: 'bg-light-error-container/75 border-light-error/55',
+    iconColor: 'text-light-error',
+    titleColor: 'text-light-on-error-container',
+    bodyColor: 'text-light-on-error-container',
   },
   success: {
-    container: 'bg-[#EFF3EB] border-[#D3DEC9]',
-    iconColor: 'text-[#556648]',
-    titleColor: 'text-[#263020]',
-    bodyColor: 'text-[#48563E]',
+    container: 'bg-success-container/75 border-success/40',
+    iconColor: 'text-success',
+    titleColor: 'text-on-success-container',
+    bodyColor: 'text-on-success-container',
   },
 };
 
@@ -59,14 +59,16 @@ export function SectionNotice({
   return (
     <div
       role={role ?? (tone === 'error' ? 'alert' : 'status')}
-      className={`rounded-xl border px-4 py-3.5 ${styles.container}`}
+      className={`rounded-md border px-gutter-md py-3.5 ${styles.container}`}
     >
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex items-start gap-3">
           <Icon className={`mt-0.5 h-4 w-4 shrink-0 ${styles.iconColor}`} aria-hidden="true" />
           <div className="space-y-1">
-            <p className={`text-sm font-semibold ${styles.titleColor}`}>{title}</p>
-            <div className={`text-[13.5px] leading-[1.55] ${styles.bodyColor}`}>
+            <p className={`font-label text-label-lg font-semibold ${styles.titleColor}`}>
+              {title}
+            </p>
+            <div className={`font-body text-body-sm leading-relaxed ${styles.bodyColor}`}>
               {children}
             </div>
           </div>

@@ -14,20 +14,24 @@ export function PageHeader({
   actions,
 }: PageHeaderProps) {
   return (
-    <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-      <div className="max-w-2xl space-y-2">
+    <div className="flex flex-col gap-gutter-md border-b border-light-outline-variant pb-gutter-lg lg:flex-row lg:items-end lg:justify-between">
+      <div className="max-w-2xl space-y-gutter-xs">
         {eyebrow ? (
-          <p className="text-[13px] font-medium text-[#8C5B4A]">{eyebrow}</p>
+          <p className="font-mono text-mono-sm uppercase tracking-[0.04em] text-light-on-surface-variant">
+            {eyebrow}
+          </p>
         ) : null}
-        <h1 className="font-editorial text-[clamp(1.85rem,3vw,2.5rem)] leading-[1.12] font-medium tracking-[-0.015em] text-[#292329]">
+        <h1 className="font-headline text-display-md-mobile md:text-display-md font-semibold text-light-on-surface">
           {title}
         </h1>
-        <p className="text-[15px] leading-[1.6] text-[#66605D] max-w-[62ch]">
+        <p className="max-w-[64ch] font-body text-body-md text-light-on-surface-variant">
           {description}
         </p>
       </div>
       {actions ? (
-        <div className="flex flex-wrap items-center gap-2.5 shrink-0">{actions}</div>
+        <div className="flex flex-wrap items-center gap-gutter-sm shrink-0">
+          {actions}
+        </div>
       ) : null}
     </div>
   );

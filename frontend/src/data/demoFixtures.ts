@@ -137,10 +137,6 @@ export function buildDemoBakeryFindings(): AnalysisFinding[] {
   }));
 }
 
-/**
- * Only confirmed facts populate initial scope fields.
- * Unresolved sections default strictly to "To be confirmed".
- */
 export const DEMO_ORIGINAL_BRIEF_FIELDS: EditableBriefFields = {
   overview:
     'Mobile-friendly website refresh for Alder Street Bakery supporting a second neighbourhood location.',
@@ -154,9 +150,6 @@ export const DEMO_ORIGINAL_BRIEF_FIELDS: EditableBriefFields = {
   definitionOfDone: 'To be confirmed',
 };
 
-/**
- * Generated strictly from confirmed deliverable/feature findings only.
- */
 export const DEMO_CONFIRMED_CHECKLIST: DeliverablesChecklistItem[] = [
   {
     id: 'chk-1',
@@ -193,8 +186,9 @@ export const DEMO_CLARIFICATION_QUESTIONS: ClarificationQuestion[] = [
     relatedQuote:
       'order celebration cakes online if possible, or at least send us an inquiry with date and guest count',
     priority: 'High',
-    resolutionStatus: 'unresolved',
+    resolutionStatus: 'awaiting_answer',
     humanReviewed: false,
+    resolutionHistory: [],
   },
   {
     id: 'cl-2',
@@ -206,8 +200,9 @@ export const DEMO_CLARIFICATION_QUESTIONS: ClarificationQuestion[] = [
     relatedFindingId: 'demo-f7',
     relatedQuote: 'live before the second shop opens, and budget is flexible',
     priority: 'High',
-    resolutionStatus: 'unresolved',
+    resolutionStatus: 'awaiting_answer',
     humanReviewed: false,
+    resolutionHistory: [],
   },
   {
     id: 'cl-3',
@@ -220,8 +215,9 @@ export const DEMO_CLARIFICATION_QUESTIONS: ClarificationQuestion[] = [
     relatedQuote:
       'can probably shoot more before launch, though we might need help selecting them',
     priority: 'Medium',
-    resolutionStatus: 'unresolved',
+    resolutionStatus: 'awaiting_answer',
     humanReviewed: false,
+    resolutionHistory: [],
   },
   {
     id: 'cl-4',
@@ -232,8 +228,9 @@ export const DEMO_CLARIFICATION_QUESTIONS: ClarificationQuestion[] = [
       'Prevents handover surprises and unbounded revision cycles at launch.',
     relatedFindingId: 'demo-f8',
     priority: 'Medium',
-    resolutionStatus: 'unresolved',
+    resolutionStatus: 'awaiting_answer',
     humanReviewed: false,
+    resolutionHistory: [],
   },
 ];
 

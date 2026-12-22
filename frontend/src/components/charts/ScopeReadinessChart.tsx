@@ -23,17 +23,17 @@ interface ScopeReadinessChartProps {
 }
 
 const SOURCE_STYLE_MAP: Record<ChartDataSourceKind, string> = {
-  demo_fixture: 'text-[#8C5B4A]',
-  verified_backend: 'text-[#4D5E41]',
-  local_heuristic: 'text-[#7C6024]',
-  mixed: 'text-[#542846]',
-  none: 'text-[#77716E]',
+  demo_fixture: 'text-light-primary',
+  verified_backend: 'text-success',
+  local_heuristic: 'text-warning',
+  mixed: 'text-light-tertiary',
+  none: 'text-light-on-surface-variant',
 };
 
 const METRIC_COLOR_MAP: Record<RequirementStatus, string> = {
-  confirmed: 'text-[#4D5E41]',
-  unclear: 'text-[#A85134]',
-  missing: 'text-[#7C6024]',
+  confirmed: 'text-success',
+  unclear: 'text-warning',
+  missing: 'text-light-error',
 };
 
 export function ScopeReadinessChart({
@@ -82,22 +82,22 @@ export function ScopeReadinessChart({
       : `No saved analysis findings are available yet. ${draftSummaryText}`;
 
   return (
-    <Card padding="lg" className="space-y-6">
+    <Card padding="lg" className="space-y-gutter-lg">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="space-y-1">
           <h2
             id={titleId}
-            className="font-editorial text-[24px] font-medium tracking-[-0.01em] text-[#292329]"
+            className="font-headline text-headline-md font-semibold text-light-on-surface"
           >
             Scope Readiness
           </h2>
-          <p className="text-[14px] leading-[1.55] text-[#66605D]">
+          <p className="font-body text-body-md text-light-on-surface-variant">
             An overview of confirmed and unresolved project decisions.
           </p>
         </div>
 
         <p
-          className={`inline-flex shrink-0 items-center gap-1.5 text-[12px] font-semibold ${SOURCE_STYLE_MAP[sourceInfo.kind]}`}
+          className={`inline-flex shrink-0 items-center gap-1.5 font-mono text-mono-sm ${SOURCE_STYLE_MAP[sourceInfo.kind]}`}
           title={sourceInfo.detail}
         >
           <SourceIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -106,19 +106,19 @@ export function ScopeReadinessChart({
       </div>
 
       {metrics.total === 0 || metrics.readinessPercentage === null ? (
-        <div className="grid gap-5 rounded-xl border border-dashed border-[#DDD3C5] bg-[#FAF7F2] p-5 sm:p-6 md:grid-cols-12 md:items-center">
+        <div className="grid gap-5 rounded border border-dashed border-light-outline bg-light-surface-container-low p-5 sm:p-gutter-lg md:grid-cols-12 md:items-center">
           <div className="space-y-2 md:col-span-8">
-            <div className="flex items-center gap-2 text-[#351D35]">
-              <FileSearch className="h-4 w-4 text-[#8C5B4A]" aria-hidden="true" />
-              <p className="text-[15px] font-medium text-[#292329]">
+            <div className="flex items-center gap-2 text-light-on-surface">
+              <FileSearch className="h-4 w-4 text-light-primary" aria-hidden="true" />
+              <p className="font-title text-title-md text-light-on-surface">
                 Scope insights become available after a supported analysis result is saved
               </p>
             </div>
-            <p className="text-[13.5px] leading-[1.6] text-[#66605D]">
+            <p className="font-body text-body-sm text-light-on-surface-variant">
               {draftSummaryText} BriefReady does not estimate readiness percentages from
               unanalysed request text or display sample numbers as your project data.
             </p>
-            <p className="text-[12px] text-[#77716E]">
+            <p className="font-body text-body-sm text-light-on-surface-variant">
               When structured findings are available, this chart tracks Confirmed ÷ Total
               findings as a requirement-clarity indicator (never client approval or project
               completion).
@@ -128,26 +128,26 @@ export function ScopeReadinessChart({
           <div className="flex flex-wrap gap-2.5 md:col-span-4 md:justify-end">
             <Link
               to="/analyse"
-              className="inline-flex min-h-[42px] items-center gap-2 rounded-xl bg-[#542846] px-4 py-2 text-[13.5px] font-medium text-white transition-colors hover:bg-[#431F37]"
+              className="inline-flex min-h-[40px] items-center gap-2 rounded bg-light-primary px-gutter-md py-gutter-sm font-label text-label-lg text-light-on-primary transition-colors duration-[120ms] hover:bg-light-primary-container"
             >
               <span>Analyse Request</span>
-              <ArrowRight className="h-4 w-4 text-[#EFB49A]" aria-hidden="true" />
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
           </div>
         </div>
       ) : (
-        <figure aria-labelledby={titleId} className="space-y-6">
+        <figure aria-labelledby={titleId} className="space-y-gutter-lg">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div className="space-y-1">
               <div className="flex items-baseline gap-2.5">
-                <span className="font-editorial text-[42px] leading-none font-medium text-[#292329] tabular-nums">
+                <span className="font-headline text-[42px] leading-none font-semibold text-light-on-surface tabular-nums">
                   {formatChartPercentage(metrics.readinessPercentage)}
                 </span>
-                <span className="text-[13.5px] font-medium text-[#5C6C4F]">
+                <span className="font-label text-label-lg text-light-secondary">
                   requirements clearly defined
                 </span>
               </div>
-              <p className="text-[12.5px] text-[#66605D]">
+              <p className="font-body text-body-sm text-light-on-surface-variant">
                 Requirement-clarity indicator (Confirmed ÷ Total findings × 100) · Not
                 client approval or project completion.
               </p>
@@ -155,8 +155,8 @@ export function ScopeReadinessChart({
 
             {sessionScopeLabel ? (
               <Link
-                to="/analyse"
-                className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[#542846] hover:underline whitespace-nowrap"
+                to="/evidence"
+                className="inline-flex items-center gap-1.5 font-label text-label-lg text-light-primary hover:underline whitespace-nowrap"
               >
                 <span>{sessionScopeLabel}</span>
                 <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -164,10 +164,9 @@ export function ScopeReadinessChart({
             ) : null}
           </div>
 
-          {/* Segmented progress bar */}
           <div className="space-y-2.5">
             <div
-              className="flex h-6 w-full overflow-hidden rounded-xl bg-[#F2EDE3]"
+              className="flex h-5 w-full overflow-hidden rounded bg-light-surface-container"
               role="group"
               aria-label="Segmented scope clarity bar"
             >
@@ -190,7 +189,7 @@ export function ScopeReadinessChart({
                       width: `${segment.percentage}%`,
                       backgroundColor: segment.color,
                     }}
-                    className={`h-full transition-[width,opacity] duration-300 ease-out cursor-pointer first:rounded-l-xl last:rounded-r-xl focus-visible:z-10 ${
+                    className={`h-full transition-[width,opacity] duration-200 ease-out cursor-pointer first:rounded-l last:rounded-r focus-visible:z-10 ${
                       isDimmed ? 'opacity-45' : 'opacity-100'
                     }`}
                   />
@@ -198,7 +197,7 @@ export function ScopeReadinessChart({
               })}
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-2 text-[12px] text-[#66605D]">
+            <div className="flex flex-wrap items-center justify-between gap-2 font-body text-body-sm text-light-on-surface-variant">
               <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
                 {metrics.segments.map((segment) => (
                   <span key={segment.status} className="inline-flex items-center gap-1.5">
@@ -208,20 +207,19 @@ export function ScopeReadinessChart({
                       aria-hidden="true"
                     />
                     <span>{segment.label}</span>
-                    <span className="font-mono text-[#77716E] tabular-nums">
+                    <span className="font-mono text-mono-sm tabular-nums">
                       ({formatChartPercentage(segment.percentage)})
                     </span>
                   </span>
                 ))}
               </div>
-              <span className="font-mono text-[#77716E] tabular-nums">
+              <span className="font-mono text-mono-sm tabular-nums">
                 {metrics.unresolved} unresolved
               </span>
             </div>
           </div>
 
-          {/* Count breakdown */}
-          <div className="grid grid-cols-2 gap-4 border-t border-[#EDE6DB] pt-5 sm:grid-cols-4">
+          <div className="grid grid-cols-2 gap-4 border-t border-light-outline-variant pt-5 sm:grid-cols-4">
             {metrics.segments.map((segment) => {
               const isActive = hoveredStatus === segment.status;
               return (
@@ -232,27 +230,29 @@ export function ScopeReadinessChart({
                   onMouseLeave={() => setHoveredStatus(null)}
                   onFocus={() => setHoveredStatus(segment.status)}
                   onBlur={() => setHoveredStatus(null)}
-                  className={`rounded-xl px-3 py-2 text-left transition-colors cursor-pointer ${
-                    isActive ? 'bg-[#F7F2E9]' : 'hover:bg-[#FAF7F2]'
+                  className={`rounded px-3 py-2 text-left transition-colors cursor-pointer ${
+                    isActive
+                      ? 'bg-light-surface-container-low'
+                      : 'hover:bg-light-surface-container-low'
                   }`}
                 >
                   <p
-                    className={`font-editorial text-[26px] leading-tight font-medium tabular-nums ${METRIC_COLOR_MAP[segment.status]}`}
+                    className={`font-headline text-[26px] leading-tight font-semibold tabular-nums ${METRIC_COLOR_MAP[segment.status]}`}
                   >
                     {segment.count}
                   </p>
-                  <p className="mt-0.5 text-[12.5px] font-medium text-[#3C3538]">
+                  <p className="mt-0.5 font-label text-label-md text-light-on-surface">
                     {segment.label} findings
                   </p>
                 </button>
               );
             })}
 
-            <div className="rounded-xl px-3 py-2">
-              <p className="font-editorial text-[26px] leading-tight font-medium text-[#292329] tabular-nums">
+            <div className="rounded px-3 py-2">
+              <p className="font-headline text-[26px] leading-tight font-semibold text-light-on-surface tabular-nums">
                 {metrics.total}
               </p>
-              <p className="mt-0.5 text-[12.5px] font-medium text-[#3C3538]">
+              <p className="mt-0.5 font-label text-label-md text-light-on-surface">
                 Total findings
               </p>
             </div>
@@ -261,11 +261,11 @@ export function ScopeReadinessChart({
           <div
             role="status"
             aria-live="polite"
-            className="rounded-xl bg-[#F7F2E9] px-4 py-2.5 text-[12.5px] leading-[1.55] text-[#5F5855]"
+            className="rounded border border-light-outline-variant bg-light-surface-container-low px-4 py-2.5 font-body text-body-sm text-light-on-surface-variant"
           >
             {activeDatum ? (
               <p>
-                <span className="font-semibold text-[#292329]">
+                <span className="font-semibold text-light-on-surface">
                   {activeDatum.label} ({activeDatum.count} of {metrics.total},{' '}
                   {formatChartPercentage(activeDatum.percentage)}):{' '}
                 </span>

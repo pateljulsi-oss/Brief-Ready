@@ -3,21 +3,24 @@ import type { ReactNode } from 'react';
 interface CardProps {
   children: ReactNode;
   className?: string;
-  tone?: 'surface' | 'ivory' | 'burgundy';
+  tone?: 'surface' | 'ivory' | 'stone' | 'burgundy';
   padding?: 'none' | 'sm' | 'md' | 'lg';
 }
 
 const TONE_CLASSES = {
-  surface: 'bg-white border border-[#E6DDD0] shadow-[var(--shadow-card)]',
-  ivory: 'bg-[#F7F2E9] border border-[#E6DDD0]',
-  burgundy: 'bg-[#542846] text-[#F7F2E9] border border-[#431F37]',
+  surface:
+    'bg-light-surface-container-lowest border border-light-outline-variant shadow-[var(--shadow-card)]',
+  ivory: 'bg-light-surface-container-low border border-light-outline-variant',
+  stone: 'bg-light-surface-container-low border border-light-outline-variant',
+  burgundy:
+    'bg-light-primary text-light-on-primary border border-light-primary-container',
 };
 
 const PADDING_CLASSES = {
   none: '',
-  sm: 'p-4 sm:p-5',
-  md: 'p-5 sm:p-6',
-  lg: 'p-6 sm:p-8',
+  sm: 'p-gutter-md sm:p-5',
+  md: 'p-5 sm:p-gutter-lg',
+  lg: 'p-gutter-lg sm:p-gutter-xl',
 };
 
 export function Card({
@@ -28,7 +31,7 @@ export function Card({
 }: CardProps) {
   return (
     <div
-      className={`rounded-2xl ${TONE_CLASSES[tone]} ${PADDING_CLASSES[padding]} ${className}`}
+      className={`rounded-md ${TONE_CLASSES[tone]} ${PADDING_CLASSES[padding]} ${className}`}
     >
       {children}
     </div>

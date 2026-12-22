@@ -1,12 +1,6 @@
 /**
  * Replaceable frontend API endpoint contract definitions for BriefReady.
- *
- * IMPORTANT:
- * - No backend, Python verifier, FastAPI service, or Gemini API is called in Part 2.
- * - Request and response payload schemas are intentionally left generic/unknown
- *   until the backend developer publishes the confirmed API specification.
- * - Do not assume a streaming protocol for /analyze/stream.
- * - Configure VITE_API_BASE_URL in frontend/.env when the backend becomes available.
+ * Configure VITE_API_BASE_URL in frontend/.env to point to the FastAPI backend.
  */
 
 export const API_ENDPOINTS = {
@@ -36,7 +30,8 @@ export interface ApiServiceErrorShape {
     | 'NETWORK_ERROR'
     | 'TIMEOUT'
     | 'ABORTED'
-    | 'HTTP_ERROR';
+    | 'HTTP_ERROR'
+    | 'INVALID_RESPONSE';
   message: string;
   endpoint: string;
   status?: number;

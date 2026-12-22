@@ -1,29 +1,30 @@
 import {
   MAX_LOCAL_SESSIONS,
-  PROJECT_TYPES,
   type ChangeRequestRecord,
   type ClarificationQuestion,
   type DeliverablesChecklistItem,
   type EditableBriefFields,
   type LocalAnalysisSession,
-  type ProjectType,
+  type ScopeChangeHistoryEvent,
   type ScopeComparisonEntry,
+  type TraceabilityOverride,
   type WorkspaceSettings,
 } from '../types';
+import { isPlainObject } from '../utils/apiResponseGuard';
+import {
+  isValidProjectType,
+  normaliseClarificationStatus,
+  validateChangeRequestRecord,
+  validateClarificationQuestion,
+  validateDeliverablesChecklistItem,
+  validateEditableBriefFields,
+  validateLocalAnalysisSession,
+  validateScopeChangeHistoryEvent,
+  validateScopeComparisonEntry,
+  validateTraceabilityOverride,
+} from '../utils/domainValidators';
 
-function isValidProjectType(value: unknown): value is ProjectType {
-  return typeof value === 'string' && PROJECT_TYPES.includes(value as ProjectType);
-}
-
-const BRIEF_KEYS: (keyof EditableBriefFields)[] = [
-  'overview',
-  'deliverables',
-  'features',
-  'constraints',
-  'timeline',
-  'responsibilities',
-  'definitionOfDone',
-];
+export { normaliseClarificationStatus };
 
 const SESSIONS_STORAGE_KEY = 'briefready.localSessions.v1';
 const SETTINGS_STORAGE_KEY = 'briefready.settings.v1';
@@ -31,7 +32,9 @@ const BRIEF_STORAGE_KEY = 'briefready.editableBrief.v2';
 const CHECKLIST_STORAGE_KEY = 'briefready.checklist.v2';
 const CLARIFICATIONS_STORAGE_KEY = 'briefready.clarifications.v2';
 const COMPARISON_STORAGE_KEY = 'briefready.comparison.v2';
+const SCOPE_HISTORY_STORAGE_KEY = 'briefready.scopeHistory.v2';
 const CHANGE_REQUESTS_STORAGE_KEY = 'briefready.changeRequests.v2';
+const TRACEABILITY_OVERRIDES_KEY = 'briefready.traceabilityOverrides.v2';
 
 export const DEFAULT_SETTINGS: WorkspaceSettings = {
   displayName: '',
@@ -48,12 +51,12 @@ function canUseStorage(): boolean {
   }
 }
 
-function safeParseJson<T>(key: string): T | null {
+function safeParseJson(key: string): unknown {
   if (!canUseStorage()) return null;
   try {
     const raw = window.localStorage.getItem(key);
     if (!raw) return null;
-    return JSON.parse(raw) as T;
+    return JSON.parse(raw) as unknown;
   } catch {
     return null;
   }
@@ -67,23 +70,11 @@ function safeWriteJson(key: string, value: unknown): void {
 }
 
 export function loadLocalSessions(): LocalAnalysisSession[] {
-  const parsed = safeParseJson<unknown>(SESSIONS_STORAGE_KEY);
+  const parsed = safeParseJson(SESSIONS_STORAGE_KEY);
   if (!Array.isArray(parsed)) return [];
   return parsed
-    .filter(
-      (item): item is LocalAnalysisSession =>
-        Boolean(item) &&
-        typeof item === 'object' &&
-        typeof (item as LocalAnalysisSession).id === 'string' &&
-        typeof (item as LocalAnalysisSession).title === 'string' &&
-        typeof (item as LocalAnalysisSession).requestText === 'string' &&
-        typeof (item as LocalAnalysisSession).characterCount === 'number' &&
-        Number.isFinite((item as LocalAnalysisSession).characterCount) &&
-        typeof (item as LocalAnalysisSession).wordCount === 'number' &&
-        Number.isFinite((item as LocalAnalysisSession).wordCount) &&
-        isValidProjectType((item as LocalAnalysisSession).projectType) &&
-        typeof (item as LocalAnalysisSession).createdAt === 'string'
-    )
+    .map((item) => validateLocalAnalysisSession(item))
+    .filter((item): item is LocalAnalysisSession => item !== null)
     .slice(0, MAX_LOCAL_SESSIONS);
 }
 
@@ -106,8 +97,8 @@ export function clearLocalSessionsStorage(): void {
 }
 
 export function loadWorkspaceSettings(): WorkspaceSettings {
-  const parsed = safeParseJson<Partial<WorkspaceSettings>>(SETTINGS_STORAGE_KEY);
-  if (!parsed || typeof parsed !== 'object') return DEFAULT_SETTINGS;
+  const parsed = safeParseJson(SETTINGS_STORAGE_KEY);
+  if (!isPlainObject(parsed)) return DEFAULT_SETTINGS;
   return {
     displayName: typeof parsed.displayName === 'string' ? parsed.displayName : '',
     defaultProjectType: isValidProjectType(parsed.defaultProjectType)
@@ -129,12 +120,8 @@ export function saveWorkspaceSettings(settings: WorkspaceSettings): void {
 }
 
 export function loadEditableBrief(): EditableBriefFields | null {
-  const parsed = safeParseJson<Record<string, unknown>>(BRIEF_STORAGE_KEY);
-  if (!parsed || typeof parsed !== 'object') return null;
-  for (const key of BRIEF_KEYS) {
-    if (typeof parsed[key] !== 'string') return null;
-  }
-  return parsed as EditableBriefFields;
+  const parsed = safeParseJson(BRIEF_STORAGE_KEY);
+  return validateEditableBriefFields(parsed);
 }
 
 export function saveEditableBrief(fields: EditableBriefFields): void {
@@ -142,45 +129,23 @@ export function saveEditableBrief(fields: EditableBriefFields): void {
 }
 
 export function loadChecklist(): DeliverablesChecklistItem[] | null {
-  const parsed = safeParseJson<unknown>(CHECKLIST_STORAGE_KEY);
+  const parsed = safeParseJson(CHECKLIST_STORAGE_KEY);
   if (!Array.isArray(parsed)) return null;
-  return parsed.filter(
-    (item): item is DeliverablesChecklistItem =>
-      Boolean(item) &&
-      typeof item === 'object' &&
-      typeof (item as DeliverablesChecklistItem).id === 'string' &&
-      typeof (item as DeliverablesChecklistItem).label === 'string' &&
-      typeof (item as DeliverablesChecklistItem).checked === 'boolean'
-  );
+  return parsed
+    .map((item) => validateDeliverablesChecklistItem(item, false))
+    .filter((item): item is DeliverablesChecklistItem => item !== null);
 }
 
 export function saveChecklist(items: DeliverablesChecklistItem[]): void {
   safeWriteJson(CHECKLIST_STORAGE_KEY, items);
 }
 
-const VALID_CLARIFICATION_STATUSES = ['unresolved', 'follow_up', 'resolved'];
-const VALID_COMPARISON_KINDS = ['added', 'removed', 'modified'];
-const VALID_REVIEW_STATES = ['proposed', 'approved', 'declined'];
-const VALID_CHANGE_REQUEST_STATUSES = [
-  'proposed',
-  'needs_discussion',
-  'approved',
-  'declined',
-];
-
 export function loadClarifications(): ClarificationQuestion[] | null {
-  const parsed = safeParseJson<unknown>(CLARIFICATIONS_STORAGE_KEY);
+  const parsed = safeParseJson(CLARIFICATIONS_STORAGE_KEY);
   if (!Array.isArray(parsed)) return null;
-  return parsed.filter(
-    (item): item is ClarificationQuestion =>
-      Boolean(item) &&
-      typeof item === 'object' &&
-      typeof (item as ClarificationQuestion).id === 'string' &&
-      typeof (item as ClarificationQuestion).question === 'string' &&
-      VALID_CLARIFICATION_STATUSES.includes(
-        (item as ClarificationQuestion).resolutionStatus
-      )
-  );
+  return parsed
+    .map((item) => validateClarificationQuestion(item))
+    .filter((item): item is ClarificationQuestion => item !== null);
 }
 
 export function saveClarifications(items: ClarificationQuestion[]): void {
@@ -188,39 +153,51 @@ export function saveClarifications(items: ClarificationQuestion[]): void {
 }
 
 export function loadScopeComparison(): ScopeComparisonEntry[] | null {
-  const parsed = safeParseJson<unknown>(COMPARISON_STORAGE_KEY);
+  const parsed = safeParseJson(COMPARISON_STORAGE_KEY);
   if (!Array.isArray(parsed)) return null;
-  return parsed.filter(
-    (item): item is ScopeComparisonEntry =>
-      Boolean(item) &&
-      typeof item === 'object' &&
-      typeof (item as ScopeComparisonEntry).id === 'string' &&
-      typeof (item as ScopeComparisonEntry).area === 'string' &&
-      VALID_COMPARISON_KINDS.includes((item as ScopeComparisonEntry).kind) &&
-      VALID_REVIEW_STATES.includes((item as ScopeComparisonEntry).reviewState)
-  );
+  return parsed
+    .map((item) => validateScopeComparisonEntry(item))
+    .filter((item): item is ScopeComparisonEntry => item !== null);
 }
 
 export function saveScopeComparison(items: ScopeComparisonEntry[]): void {
   safeWriteJson(COMPARISON_STORAGE_KEY, items);
 }
 
-export function loadChangeRequests(): ChangeRequestRecord[] {
-  const parsed = safeParseJson<unknown>(CHANGE_REQUESTS_STORAGE_KEY);
+export function loadScopeHistory(): ScopeChangeHistoryEvent[] {
+  const parsed = safeParseJson(SCOPE_HISTORY_STORAGE_KEY);
   if (!Array.isArray(parsed)) return [];
-  return parsed.filter(
-    (item): item is ChangeRequestRecord =>
-      Boolean(item) &&
-      typeof item === 'object' &&
-      typeof (item as ChangeRequestRecord).id === 'string' &&
-      typeof (item as ChangeRequestRecord).title === 'string' &&
-      VALID_CHANGE_REQUEST_STATUSES.includes((item as ChangeRequestRecord).status) &&
-      Array.isArray((item as ChangeRequestRecord).history)
-  );
+  return parsed
+    .map((item) => validateScopeChangeHistoryEvent(item))
+    .filter((item): item is ScopeChangeHistoryEvent => item !== null);
+}
+
+export function saveScopeHistory(events: ScopeChangeHistoryEvent[]): void {
+  safeWriteJson(SCOPE_HISTORY_STORAGE_KEY, events);
+}
+
+export function loadChangeRequests(): ChangeRequestRecord[] {
+  const parsed = safeParseJson(CHANGE_REQUESTS_STORAGE_KEY);
+  if (!Array.isArray(parsed)) return [];
+  return parsed
+    .map((item) => validateChangeRequestRecord(item))
+    .filter((item): item is ChangeRequestRecord => item !== null);
 }
 
 export function saveChangeRequests(records: ChangeRequestRecord[]): void {
   safeWriteJson(CHANGE_REQUESTS_STORAGE_KEY, records);
+}
+
+export function loadTraceabilityOverrides(): TraceabilityOverride[] {
+  const parsed = safeParseJson(TRACEABILITY_OVERRIDES_KEY);
+  if (!Array.isArray(parsed)) return [];
+  return parsed
+    .map((item) => validateTraceabilityOverride(item))
+    .filter((item): item is TraceabilityOverride => item !== null);
+}
+
+export function saveTraceabilityOverrides(overrides: TraceabilityOverride[]): void {
+  safeWriteJson(TRACEABILITY_OVERRIDES_KEY, overrides);
 }
 
 export function clearAllBriefReadyLocalData(): void {
@@ -231,6 +208,7 @@ export function clearAllBriefReadyLocalData(): void {
   window.localStorage.removeItem(CHECKLIST_STORAGE_KEY);
   window.localStorage.removeItem(CLARIFICATIONS_STORAGE_KEY);
   window.localStorage.removeItem(COMPARISON_STORAGE_KEY);
+  window.localStorage.removeItem(SCOPE_HISTORY_STORAGE_KEY);
   window.localStorage.removeItem(CHANGE_REQUESTS_STORAGE_KEY);
+  window.localStorage.removeItem(TRACEABILITY_OVERRIDES_KEY);
 }
-

@@ -139,6 +139,7 @@ def merge_and_verify_analysis(
                     explanation=" ".join(explanation_parts),
                     evidenceQuote=None,
                     evidenceOffset=None,
+                    evidenceSource="original_request",
                     relatedQuestion=related_question,
                     sourceKind=source_kind,
                 )
@@ -167,6 +168,7 @@ def merge_and_verify_analysis(
                     explanation=" ".join(explanation_parts),
                     evidenceQuote=None,
                     evidenceOffset=None,
+                    evidenceSource="original_request",
                     relatedQuestion=related_question
                     or f"Please confirm {category.lower()}: {statement}",
                     sourceKind=source_kind,
@@ -180,7 +182,6 @@ def merge_and_verify_analysis(
         final_status = proposed_status
         downgrade_reasons: list[str] = []
 
-        # Deterministic downgrade checks on Confirmed items
         if final_status == "confirmed":
             overlapping_vague = [
                 vt
@@ -228,12 +229,12 @@ def merge_and_verify_analysis(
                 explanation=" ".join(explanation_parts),
                 evidenceQuote=verification.matched_quote,
                 evidenceOffset=span,
+                evidenceSource="original_request",
                 relatedQuestion=related_question,
                 sourceKind=source_kind,
             )
         )
 
-    # Inject deterministic missing-decision findings if not already covered
     rule_defs = DECISION_RULES_BY_TYPE.get(project_type, DECISION_RULES_BY_TYPE["Other"])
     rule_cat_by_area = {rule.area: normalise_category(rule.category) for rule in rule_defs}
     existing_statements_lower = " ".join(f.statement.lower() for f in findings)
@@ -253,6 +254,7 @@ def merge_and_verify_analysis(
                     explanation=decision.reason,
                     evidenceQuote=None,
                     evidenceOffset=None,
+                    evidenceSource="original_request",
                     relatedQuestion=decision.clarificationQuestion,
                     sourceKind=source_kind,
                 )
@@ -435,8 +437,9 @@ def build_prioritised_clarifications(
                     relatedFindingId=finding.id,
                     relatedQuote=finding.evidenceQuote,
                     priority=priority,
-                    resolutionStatus="unresolved",
+                    resolutionStatus="awaiting_answer",
                     humanReviewed=False,
+                    resolutionHistory=[],
                 ),
             )
         )

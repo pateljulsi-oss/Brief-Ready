@@ -25,9 +25,27 @@ FindingCategory = Literal[
 SourceKind = Literal["demo_fixture", "local_heuristic", "verified_backend"]
 AnalysisMode = Literal["ai_verified", "rules_only_fallback"]
 PriorityLevel = Literal["High", "Medium", "Low"]
-ClarificationResolutionStatus = Literal["unresolved", "follow_up", "resolved"]
+
+ClarificationResolutionStatus = Literal[
+    "awaiting_answer",
+    "answer_received_unresolved",
+    "needs_clarification",
+    "decision_confirmed",
+]
+
+DecisionAuthority = Literal["internal_review", "client_confirmed"]
+BriefSectionKey = Literal[
+    "overview",
+    "deliverables",
+    "features",
+    "constraints",
+    "timeline",
+    "responsibilities",
+    "definitionOfDone",
+]
 ScopeChangeKind = Literal["added", "removed", "modified"]
 ReviewDecisionState = Literal["proposed", "approved", "declined"]
+ApprovalStage = Literal["approval_requested", "internal_recorded", "client_confirmed"]
 ChangeRequestStatus = Literal["proposed", "needs_discussion", "approved", "declined"]
 
 
@@ -35,6 +53,14 @@ class EvidenceSpan(BaseModel):
     start: int = Field(ge=0)
     end: int = Field(ge=0)
     quote: str
+
+
+class ClientReplyEvidence(BaseModel):
+    replyText: str
+    quote: str
+    start: int = Field(ge=0)
+    end: int = Field(ge=0)
+    recordedAt: str
 
 
 class AnalysisFinding(BaseModel):
@@ -46,6 +72,9 @@ class AnalysisFinding(BaseModel):
     explanation: str
     evidenceQuote: Optional[str] = None
     evidenceOffset: Optional[EvidenceSpan] = None
+    evidenceSource: Optional[Literal["original_request", "client_reply"]] = None
+    clientReplyEvidence: Optional[ClientReplyEvidence] = None
+    decisionAuthority: Optional[DecisionAuthority] = None
     relatedQuestion: Optional[str] = None
     sourceKind: SourceKind
 
@@ -96,6 +125,17 @@ class DeliverablesChecklistItem(BaseModel):
     sourceFindingId: Optional[str] = None
 
 
+class ClarificationResolutionEvent(BaseModel):
+    id: str
+    timestamp: str
+    action: Literal["reply_evaluated", "decision_applied", "reopened"]
+    status: ClarificationResolutionStatus
+    decisionAuthority: Optional[DecisionAuthority] = None
+    note: str
+    clientReply: Optional[str] = None
+    verifiedQuote: Optional[str] = None
+
+
 class ClarificationQuestion(BaseModel):
     id: str
     topic: str
@@ -104,10 +144,12 @@ class ClarificationQuestion(BaseModel):
     relatedFindingId: Optional[str] = None
     relatedQuote: Optional[str] = None
     priority: PriorityLevel
-    resolutionStatus: ClarificationResolutionStatus = "unresolved"
+    resolutionStatus: ClarificationResolutionStatus = "awaiting_answer"
     clientReply: Optional[str] = None
     proposedResolutionNote: Optional[str] = None
+    decisionAuthority: Optional[DecisionAuthority] = None
     humanReviewed: bool = False
+    resolutionHistory: list[ClarificationResolutionEvent] = Field(default_factory=list)
 
 
 class AnalyzeRequest(BaseModel):
@@ -146,6 +188,7 @@ class ClarifyEvaluateRequest(BaseModel):
     questionId: str
     topic: str
     question: str
+    relatedFindingId: Optional[str] = None
     relatedQuote: Optional[str] = None
     clientReply: str
 
@@ -171,6 +214,7 @@ class ScopeComparisonEntry(BaseModel):
     id: str
     kind: ScopeChangeKind
     area: str
+    targetBriefSection: Optional[BriefSectionKey] = None
     beforeText: Optional[str] = None
     afterText: Optional[str] = None
     potentialImpact: str
@@ -178,11 +222,21 @@ class ScopeComparisonEntry(BaseModel):
     reviewState: Literal["proposed"] = "proposed"
 
 
+class ScopeImpactSummary(BaseModel):
+    addedCount: int = Field(ge=0)
+    removedCount: int = Field(ge=0)
+    modifiedCount: int = Field(ge=0)
+    affectedSections: list[BriefSectionKey]
+    overallRiskLevel: Literal["none", "low", "medium", "high"]
+    summaryText: str
+
+
 class ScopeCompareResponse(BaseModel):
     analysisMode: AnalysisMode
     fallbackReason: Optional[str] = None
     entries: list[ScopeComparisonEntry]
     unchangedAreas: list[str]
+    impactSummary: ScopeImpactSummary
     humanApprovalRequired: Literal[True] = True
 
 
@@ -207,6 +261,7 @@ class ChangeRequestPdfExportRequest(BaseModel):
     relatedScopeItem: str
     impactSummary: str
     status: ChangeRequestStatus
+    approvalStage: Optional[ApprovalStage] = None
     createdAt: str
     updatedAt: str
     history: list[ChangeRequestHistoryEvent] = Field(default_factory=list)

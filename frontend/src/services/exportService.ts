@@ -40,7 +40,7 @@ export function downloadTextFile(
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    globalThis.setTimeout(() => URL.revokeObjectURL(url), 1000);
     return true;
   } catch {
     return false;
@@ -52,11 +52,20 @@ export async function downloadPdfFromResponse(
   fallbackFilename: string
 ): Promise<boolean> {
   try {
+    const contentType = (response.headers.get('content-type') ?? '').toLowerCase();
+    if (!contentType.includes('application/pdf')) {
+      return false;
+    }
+
     const disposition = response.headers.get('content-disposition') ?? '';
     const match = disposition.match(/filename="?([^";]+)"?/i);
     const filename = match?.[1]?.trim() || fallbackFilename;
 
     const blob = await response.blob();
+    if (blob.size === 0) {
+      return false;
+    }
+
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
@@ -64,7 +73,7 @@ export async function downloadPdfFromResponse(
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-    window.setTimeout(() => URL.revokeObjectURL(url), 1500);
+    globalThis.setTimeout(() => URL.revokeObjectURL(url), 1500);
     return true;
   } catch {
     return false;
@@ -76,6 +85,13 @@ export async function requestBriefPdfExport(
 ): Promise<{ ok: false; message: string } | { ok: true; response: Response }> {
   try {
     const response = await briefReadyApi.exportPdf(payload);
+    const contentType = (response.headers.get('content-type') ?? '').toLowerCase();
+    if (!contentType.includes('application/pdf')) {
+      return {
+        ok: false,
+        message: 'Backend /export/pdf returned a non-PDF response.',
+      };
+    }
     return { ok: true, response };
   } catch (error) {
     if (error instanceof BriefReadyApiError && error.code === 'BACKEND_NOT_CONFIGURED') {
@@ -100,6 +116,14 @@ export async function requestChangeRequestPdfExport(
 ): Promise<{ ok: false; message: string } | { ok: true; response: Response }> {
   try {
     const response = await briefReadyApi.exportChangeRequestPdf(payload);
+    const contentType = (response.headers.get('content-type') ?? '').toLowerCase();
+    if (!contentType.includes('application/pdf')) {
+      return {
+        ok: false,
+        message:
+          'Backend /export/change-request/pdf returned a non-PDF response.',
+      };
+    }
     return { ok: true, response };
   } catch (error) {
     if (error instanceof BriefReadyApiError && error.code === 'BACKEND_NOT_CONFIGURED') {

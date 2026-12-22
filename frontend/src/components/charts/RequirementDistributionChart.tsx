@@ -26,11 +26,11 @@ interface RequirementDistributionChartProps {
 }
 
 const SOURCE_STYLE_MAP: Record<ChartDataSourceKind, string> = {
-  demo_fixture: 'text-[#8C5B4A]',
-  verified_backend: 'text-[#4D5E41]',
-  local_heuristic: 'text-[#7C6024]',
-  mixed: 'text-[#542846]',
-  none: 'text-[#77716E]',
+  demo_fixture: 'text-light-primary',
+  verified_backend: 'text-success',
+  local_heuristic: 'text-warning',
+  mixed: 'text-light-tertiary',
+  none: 'text-light-on-surface-variant',
 };
 
 export function RequirementDistributionChart({
@@ -79,17 +79,17 @@ export function RequirementDistributionChart({
         <div className="space-y-1">
           <h4
             id={titleId}
-            className="font-editorial text-[19px] font-medium tracking-[-0.01em] text-[#292329]"
+            className="font-headline text-title-lg font-semibold text-light-on-surface"
           >
             Requirement Distribution
           </h4>
-          <p className="text-[13px] leading-[1.5] text-[#66605D]">
+          <p className="font-body text-body-sm text-light-on-surface-variant">
             Understand which areas of the project are covered by the client&apos;s request.
           </p>
         </div>
 
         <p
-          className={`inline-flex shrink-0 items-center gap-1.5 text-[11.5px] font-semibold ${SOURCE_STYLE_MAP[sourceInfo.kind]}`}
+          className={`inline-flex shrink-0 items-center gap-1.5 font-mono text-mono-sm ${SOURCE_STYLE_MAP[sourceInfo.kind]}`}
           title={sourceInfo.detail}
         >
           <SourceIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -97,13 +97,13 @@ export function RequirementDistributionChart({
         </p>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#EDE6DB] pb-3 text-[12px] text-[#66605D]">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-light-outline-variant pb-3 font-mono text-mono-sm text-light-on-surface-variant">
         <p className="tabular-nums">{scopeNote}</p>
         {selectedCategory && onSelectCategory ? (
           <button
             type="button"
             onClick={() => onSelectCategory(null)}
-            className="inline-flex items-center gap-1 rounded-lg px-2 py-1 font-medium text-[#542846] transition-colors hover:bg-[#F3E9EE] cursor-pointer"
+            className="inline-flex items-center gap-1 rounded px-2 py-1 font-label text-label-sm text-light-primary transition-colors hover:bg-light-surface-container-low cursor-pointer"
           >
             <X className="h-3 w-3" aria-hidden="true" />
             <span>Clear category filter</span>
@@ -112,14 +112,14 @@ export function RequirementDistributionChart({
       </div>
 
       {metrics.total === 0 ? (
-        <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-[#DDD3C5] bg-[#FAF7F2] px-5 py-7 text-center">
-          <BarChart3 className="h-5 w-5 text-[#8C847E]" aria-hidden="true" />
-          <p className="mt-2 text-[14px] font-medium text-[#292329]">
+        <div className="flex flex-col items-center justify-center rounded border border-dashed border-light-outline bg-light-surface-container-low px-5 py-7 text-center">
+          <BarChart3 className="h-5 w-5 text-light-on-surface-variant" aria-hidden="true" />
+          <p className="mt-2 font-title text-title-md text-light-on-surface">
             {isFilteredByStatus
               ? `No ${STATUS_CHART_LABELS[activeStatusFilter].toLowerCase()} findings across categories`
               : 'No category data available yet'}
           </p>
-          <p className="mt-1 max-w-[44ch] text-[12.5px] leading-[1.5] text-[#66605D]">
+          <p className="mt-1 max-w-[44ch] font-body text-body-sm text-light-on-surface-variant">
             {isFilteredByStatus
               ? 'Switch back to All to inspect the full category breakdown.'
               : 'Categories with zero findings are not inferred as confirmed.'}
@@ -138,29 +138,31 @@ export function RequirementDistributionChart({
 
               const content = (
                 <>
-                  <span className="w-[126px] shrink-0 truncate text-left text-[12.5px] font-medium text-[#3C3538] sm:w-[146px]">
+                  <span className="w-[126px] shrink-0 truncate text-left font-label text-label-md text-light-on-surface sm:w-[146px]">
                     {item.label}
                   </span>
 
                   <span
-                    className="relative h-2.5 flex-1 overflow-hidden rounded-full bg-[#F2EDE3]"
+                    className="relative h-2.5 flex-1 overflow-hidden rounded-full bg-light-surface-container"
                     aria-hidden="true"
                   >
                     <span
-                      className={`block h-full rounded-full transition-[width,background-color] duration-300 ease-out ${
+                      className={`block h-full rounded-full transition-[width,background-color] duration-200 ease-out ${
                         isSelected
-                          ? 'bg-[#351D35]'
+                          ? 'bg-light-tertiary'
                           : isHovered
-                            ? 'bg-[#431F37]'
-                            : 'bg-[#542846]'
+                            ? 'bg-light-primary-container'
+                            : 'bg-light-primary'
                       }`}
                       style={{ width: isZero ? '0%' : `${Math.max(barPercent, 5)}%` }}
                     />
                   </span>
 
                   <span
-                    className={`w-7 shrink-0 text-right font-mono text-[12.5px] tabular-nums ${
-                      isZero ? 'text-[#9B938D]' : 'font-medium text-[#292329]'
+                    className={`w-7 shrink-0 text-right font-mono text-mono-sm tabular-nums ${
+                      isZero
+                        ? 'text-light-on-surface-variant/60'
+                        : 'font-medium text-light-on-surface'
                     }`}
                   >
                     {item.count}
@@ -186,10 +188,10 @@ export function RequirementDistributionChart({
                       } (${formatChartPercentage(item.percentage)}). ${
                         isSelected ? 'Click to clear filter.' : 'Click to filter findings.'
                       }`}
-                      className={`flex min-h-[34px] w-full items-center gap-3 rounded-lg px-2 py-1 transition-colors cursor-pointer ${
+                      className={`flex min-h-[34px] w-full items-center gap-3 rounded px-2 py-1 transition-colors cursor-pointer ${
                         isSelected
-                          ? 'bg-[#F3E9EE] ring-1 ring-[#542846]/30'
-                          : 'hover:bg-[#FAF7F2]'
+                          ? 'bg-light-surface-variant/60 ring-1 ring-light-primary/40'
+                          : 'hover:bg-light-surface-container-low'
                       }`}
                     >
                       {content}
@@ -201,7 +203,7 @@ export function RequirementDistributionChart({
                       onMouseLeave={() => setHoveredCategory(null)}
                       onFocus={() => setHoveredCategory(item.category)}
                       onBlur={() => setHoveredCategory(null)}
-                      className="flex min-h-[32px] w-full items-center gap-3 rounded-lg px-2 py-1 outline-none hover:bg-[#FAF7F2] focus-visible:bg-[#FAF7F2]"
+                      className="flex min-h-[32px] w-full items-center gap-3 rounded px-2 py-1 outline-none hover:bg-light-surface-container-low focus-visible:bg-light-surface-container-low"
                     >
                       {content}
                     </div>
@@ -214,11 +216,11 @@ export function RequirementDistributionChart({
           <div
             role="status"
             aria-live="polite"
-            className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#F7F2E9] px-3.5 py-2 text-[12px] text-[#5F5855]"
+            className="flex flex-wrap items-center justify-between gap-2 rounded border border-light-outline-variant bg-light-surface-container-low px-3.5 py-2 font-body text-body-sm text-light-on-surface-variant"
           >
             {activeDatum ? (
               <p>
-                <span className="font-semibold text-[#292329]">
+                <span className="font-semibold text-light-on-surface">
                   {activeDatum.label}:
                 </span>{' '}
                 {activeDatum.count} {activeDatum.count === 1 ? 'finding' : 'findings'} (

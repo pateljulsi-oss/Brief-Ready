@@ -1,16 +1,13 @@
 import type {
   AnalysisFinding,
   ClarificationQuestion,
+  ClarificationResolutionStatus,
   FindingCategory,
   VagueTermFinding,
 } from '../types';
 
 export const DEFAULT_QUESTION_CAP = 8;
 
-/**
- * Deterministic blocker weight: does work stop or fork without this answer?
- * Scope (Deliverable/Feature), Timeline, Responsibility, and Definition of done weigh highest.
- */
 const CATEGORY_BLOCKER_WEIGHT: Record<FindingCategory, number> = {
   Deliverable: 5,
   Feature: 4,
@@ -22,9 +19,6 @@ const CATEGORY_BLOCKER_WEIGHT: Record<FindingCategory, number> = {
   Ambiguity: 2,
 };
 
-/**
- * Effort/cost impact weight per category.
- */
 const CATEGORY_IMPACT_WEIGHT: Record<FindingCategory, number> = {
   Deliverable: 4,
   Feature: 4,
@@ -64,10 +58,6 @@ function overlapsVagueTerm(
   return vagueTerms.some((term) => term.start < end && term.end > start);
 }
 
-/**
- * Deterministic clarification scoring rule (PDF p. 9):
- *   score = blocker weight + effort/cost impact weight + missing status boost + vagueness flag
- */
 export function scoreFindingForClarification(
   finding: AnalysisFinding,
   hasVagueOverlap = false
@@ -96,11 +86,6 @@ export function scoreFindingForClarification(
   return { score, priority, scoreReasons };
 }
 
-/**
- * Ranks Missing and Unclear findings deterministically for client clarification.
- * Confirmed findings are always excluded.
- * Default cap is 8 items (PDF p. 9) unless `limit: null` / `showAll: true` is passed.
- */
 export function rankClarificationFindings(
   findings: readonly AnalysisFinding[],
   options?: {
@@ -157,16 +142,13 @@ const PRIORITY_RANK: Record<'High' | 'Medium' | 'Low', number> = {
   Low: 1,
 };
 
-const RESOLUTION_RANK: Record<'unresolved' | 'follow_up' | 'resolved', number> = {
-  unresolved: 3,
-  follow_up: 2,
-  resolved: 1,
+const RESOLUTION_RANK: Record<ClarificationResolutionStatus, number> = {
+  awaiting_answer: 4,
+  answer_received_unresolved: 3,
+  needs_clarification: 2,
+  decision_confirmed: 1,
 };
 
-/**
- * Non-destructively sorts existing ClarificationQuestion lists:
- * open items before resolved, then High -> Medium -> Low priority.
- */
 export function rankExistingQuestions(
   questions: readonly ClarificationQuestion[]
 ): ClarificationQuestion[] {

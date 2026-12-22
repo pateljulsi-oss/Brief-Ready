@@ -1,3 +1,4 @@
+import { FileText } from 'lucide-react';
 import { useEffect, useMemo, useRef } from 'react';
 import { buildSafeHighlightSegments } from '../../utils/textAnalysis';
 
@@ -22,7 +23,7 @@ export function SourceEvidenceViewer({
   spans,
   activeSpanId,
   onSelectSpan,
-  title = 'Original client request',
+  title = 'Original Client Request',
   subtitle = 'Select any finding or vague term to highlight and scroll to its exact location.',
 }: SourceEvidenceViewerProps) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -65,7 +66,7 @@ export function SourceEvidenceViewer({
     : null;
 
   return (
-    <div className="flex h-full flex-col rounded-2xl border border-[#E6DDD0] bg-white shadow-[var(--shadow-card)]">
+    <div className="flex h-full flex-col rounded-md border border-light-outline-variant bg-light-surface-container-lowest shadow-[var(--shadow-card)] lg:sticky lg:top-24">
       <div aria-live="polite" className="sr-only">
         {activeSpan
           ? `Highlighted ${
@@ -73,22 +74,38 @@ export function SourceEvidenceViewer({
             } from character ${activeSpan.start} to ${activeSpan.end}.`
           : ''}
       </div>
-      <div className="border-b border-[#EDE6DB] px-5 py-4">
-        <h3 className="font-editorial text-[18px] font-medium text-[#292329]">
-          {title}
-        </h3>
-        <p className="mt-1 text-[12.5px] leading-[1.5] text-[#77716E]">{subtitle}</p>
-        <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] text-[#66605D]">
+
+      <div className="border-b border-light-outline-variant bg-light-surface-container-low px-gutter-lg py-gutter-md">
+        <div className="flex items-center justify-between gap-gutter-sm">
+          <div className="flex items-center gap-gutter-sm">
+            <FileText
+              className="h-[18px] w-[18px] text-light-tertiary"
+              aria-hidden="true"
+            />
+            <h3 className="font-title text-title-md text-light-on-surface">
+              {title}
+            </h3>
+          </div>
+          <span className="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">
+            {sourceText.length.toLocaleString()} chars
+          </span>
+        </div>
+
+        <p className="mt-1 font-body text-body-sm text-light-on-surface-variant">
+          {subtitle}
+        </p>
+
+        <div className="mt-gutter-sm flex flex-wrap items-center gap-x-gutter-md gap-y-1 font-label text-label-sm text-light-on-surface-variant">
           <span className="inline-flex items-center gap-1.5">
             <span
-              className="inline-block h-2.5 w-2.5 rounded-xs bg-[#D7B66D]/55 border border-[#B89242]/50"
+              className="inline-block h-2.5 w-2.5 rounded-sm border border-success/40 bg-success-container"
               aria-hidden="true"
             />
             Source evidence quote
           </span>
           <span className="inline-flex items-center gap-1.5">
             <span
-              className="inline-block h-2.5 w-2.5 rounded-xs bg-[#EFB49A]/60 border border-[#C76545]/50"
+              className="inline-block h-2.5 w-2.5 rounded-sm border border-warning/40 bg-warning-container"
               aria-hidden="true"
             />
             Vague term
@@ -98,7 +115,7 @@ export function SourceEvidenceViewer({
 
       <div
         ref={containerRef}
-        className="max-h-[540px] flex-1 overflow-y-auto px-5 py-5 text-[14.5px] leading-[1.75] whitespace-pre-wrap break-words text-[#342E30]"
+        className="max-h-[580px] flex-1 overflow-y-auto px-gutter-lg py-gutter-lg font-body text-body-md leading-relaxed whitespace-pre-wrap break-words text-light-on-surface"
       >
         {segments.map((segment, index) => {
           if (!segment.highlight) {
@@ -109,11 +126,11 @@ export function SourceEvidenceViewer({
           const colorClasses =
             kind === 'evidence'
               ? active
-                ? 'bg-[#D7B66D]/70 text-[#292329] ring-2 ring-[#542846]/60'
-                : 'bg-[#F3E6C3]/80 text-[#292329] hover:bg-[#EBD59D]/80'
+                ? 'bg-success-container text-on-success-container ring-2 ring-light-primary'
+                : 'bg-success-container/75 text-on-success-container hover:bg-success-container'
               : active
-                ? 'bg-[#EFB49A]/85 text-[#3B180E] ring-2 ring-[#C76545]'
-                : 'bg-[#F9DDD0]/80 text-[#4F2417] hover:bg-[#F3C5B1]/85';
+                ? 'bg-warning-container text-on-warning-container ring-2 ring-light-primary'
+                : 'bg-warning-container/75 text-on-warning-container hover:bg-warning-container';
 
           return (
             <mark
@@ -128,7 +145,7 @@ export function SourceEvidenceViewer({
                   onSelectSpan?.(id);
                 }
               }}
-              className={`rounded-sm px-0.5 transition-colors cursor-pointer ${colorClasses}`}
+              className={`rounded-sm px-1 transition-all duration-[120ms] cursor-pointer ${colorClasses}`}
             >
               {segment.text}
             </mark>

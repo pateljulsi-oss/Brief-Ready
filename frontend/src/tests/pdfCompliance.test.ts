@@ -45,7 +45,6 @@ import { detectVagueTerms, findVerbatimOffset } from '../utils/textAnalysis.ts';
 import { validateClientRequest } from '../utils/validation.ts';
 
 async function runPdfComplianceTests() {
-  // 1. At least 15 fixtures covering every PDF-required archetype
   assert.ok(
     EVALUATION_FIXTURES.length >= 15,
     `Expected >= 15 fixtures, found ${EVALUATION_FIXTURES.length}`
@@ -57,13 +56,11 @@ async function runPdfComplianceTests() {
       `Missing required fixture coverage tag: ${requiredTag}`
     );
   }
-  // Unique fixture IDs
   assert.equal(
     new Set(EVALUATION_FIXTURES.map((fx) => fx.id)).size,
     EVALUATION_FIXTURES.length
   );
 
-  // 2. Every fixture passes/fails client validation as declared & verbatim quotes match source
   for (const fx of EVALUATION_FIXTURES) {
     const validation = validateClientRequest(fx.inputText);
     assert.equal(
@@ -92,7 +89,6 @@ async function runPdfComplianceTests() {
     }
   }
 
-  // 3. Confirmed-only brief builder strictly excludes unclear/missing/ambiguity/decision gaps
   const demoFindings = buildDemoBakeryFindings();
   const generatedBrief = buildConfirmedOnlyBrief(demoFindings, {
     confirmedOverview: 'Confirmed bakery overview.',
@@ -107,13 +103,11 @@ async function runPdfComplianceTests() {
   assert.equal(generatedBrief.definitionOfDone, TBC_PLACEHOLDER);
   assert.ok(!generatedBrief.deliverables.includes('Celebration cake'));
 
-  // Empty findings yield TBC everywhere
   const emptyBrief = buildConfirmedOnlyBrief([]);
   for (const value of Object.values(emptyBrief)) {
     assert.equal(value, TBC_PLACEHOLDER);
   }
 
-  // 4. Deliverables checklist preserves checked states and user-created items
   const existingChecklist: DeliverablesChecklistItem[] = [
     {
       id: 'chk-demo-f1',
@@ -130,19 +124,17 @@ async function runPdfComplianceTests() {
     },
   ];
   const rebuiltChecklist = buildDeliverablesChecklist(demoFindings, existingChecklist);
-  assert.equal(rebuiltChecklist.length, 4); // 3 confirmed Deliverable/Feature + 1 user_created
+  assert.equal(rebuiltChecklist.length, 4);
   assert.equal(
     rebuiltChecklist.find((i) => i.sourceFindingId === 'demo-f1')?.checked,
     true
   );
   assert.ok(rebuiltChecklist.some((i) => i.id === 'chk-user-1'));
 
-  // 5. Question ranker excludes confirmed, applies deterministic scoring, caps at 8
   const rankedDemo = rankClarificationFindings(demoFindings);
-  assert.equal(rankedDemo.totalEligible, 6); // 3 unclear + 3 missing
+  assert.equal(rankedDemo.totalEligible, 6);
   assert.equal(rankedDemo.hasMore, false);
   assert.ok(rankedDemo.items.every((i) => i.status === 'unclear' || i.status === 'missing'));
-  // Timeline (missing) must outrank Ambiguity (unclear)
   const timelineScore = scoreFindingForClarification(
     demoFindings.find((f) => f.id === 'demo-f7')!
   ).score;
@@ -173,7 +165,7 @@ async function runPdfComplianceTests() {
       question: '?',
       reason: 'r',
       priority: 'High',
-      resolutionStatus: 'resolved',
+      resolutionStatus: 'decision_confirmed',
       humanReviewed: true,
     },
     {
@@ -182,7 +174,7 @@ async function runPdfComplianceTests() {
       question: '?',
       reason: 'r',
       priority: 'Medium',
-      resolutionStatus: 'unresolved',
+      resolutionStatus: 'awaiting_answer',
       humanReviewed: false,
     },
     {
@@ -191,7 +183,7 @@ async function runPdfComplianceTests() {
       question: '?',
       reason: 'r',
       priority: 'High',
-      resolutionStatus: 'unresolved',
+      resolutionStatus: 'awaiting_answer',
       humanReviewed: false,
     },
   ]);
@@ -200,7 +192,6 @@ async function runPdfComplianceTests() {
     ['q3', 'q2', 'q1']
   );
 
-  // 6. Diff / change log & scope comparison summary
   const modified = demoFindings
     .slice(0, -1)
     .map((item) =>
@@ -241,7 +232,6 @@ async function runPdfComplianceTests() {
   assert.equal(compSummary.approved, 1);
   assert.equal(compSummary.declined, 0);
 
-  // 7. API response guards & unconfigured backend error contract
   assert.equal(isPlainObject({ a: 1 }), true);
   assert.equal(isPlainObject([1, 2]), false);
   assert.equal(isPlainObject(null), false);
@@ -263,7 +253,6 @@ async function runPdfComplianceTests() {
       error instanceof BriefReadyApiError && error.code === 'BACKEND_NOT_CONFIGURED'
   );
 
-  // 8. Export empty fallbacks & chart consistency on Proposal demo scenario
   assert.equal(formatChecklistAsText([]), 'No confirmed deliverable items yet.');
   assert.equal(formatQuestionsAsText([]), 'No clarification questions.');
 

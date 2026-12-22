@@ -1,90 +1,110 @@
+import { ArrowRight } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { Card } from '../components/Card';
 import { PageHeader } from '../components/PageHeader';
 
 const PRINCIPLES = [
   {
-    number: '01',
+    numeral: 'I.',
     title: 'AI extracts',
     description:
-      'Language models are useful for reading messy client threads and proposing candidate requirements, ambiguities, and missing decisions. BriefReady treats their output as draft proposals—never as final truth.',
+      'Google Gemini reads messy client requests and proposes candidate requirements, ambiguities, and missing decisions. BriefReady treats model output strictly as untrusted proposals—never as final truth.',
   },
   {
-    number: '02',
+    numeral: 'II.',
     title: 'Python verifies',
     description:
-      'In the upcoming backend service, deterministic Python verification will check that every quoted piece of evidence actually appears verbatim in the original request. Claims without verifiable evidence cannot be marked confirmed.',
+      'Deterministic Python verification checks that every quoted piece of evidence appears verbatim in the source text, resolves UTF-16 character offsets, flags vague descriptors, and downgrades unverified claims.',
   },
   {
-    number: '03',
+    numeral: 'III.',
     title: 'The client decides',
     description:
-      'Freelancers and small teams remain in control. Open ambiguities become clear, polite clarification questions so the client confirms what is in scope before work begins.',
+      'Freelancers and small teams review open ambiguities with the client, verify replies separately against reply text, and distinguish internal reviews from actual client confirmation.',
   },
 ];
 
 export function AboutPage() {
   return (
-    <div className="space-y-8">
+    <div className="mx-auto max-w-[880px] space-y-gutter-xl py-gutter-sm">
       <PageHeader
-        eyebrow="General"
+        eyebrow="Product Principles"
         title="About BriefReady"
-        description="BriefReady is an evidence-based project scope intelligence workspace built for freelancers, studios, and small teams who want fewer misunderstandings before quoting or building."
+        description="AI extracts. Python verifies. The client decides."
+        actions={
+          <Link
+            to="/overview"
+            className="inline-flex min-h-[38px] items-center gap-1.5 rounded border border-light-outline bg-light-surface-container-lowest px-gutter-md py-gutter-xs font-label text-label-md text-light-on-surface transition-colors hover:bg-light-surface-container-low"
+          >
+            <span>Return to Workspace</span>
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </Link>
+        }
       />
 
-      <Card tone="burgundy" padding="lg" className="space-y-3">
-        <p className="text-[12.5px] font-medium text-[#EFB49A]">Guiding principle</p>
-        <h2 className="font-editorial text-[clamp(1.6rem,2.6vw,2.15rem)] leading-[1.2] font-medium text-[#F7F2E9]">
-          AI extracts. Python verifies. The client decides.
-        </h2>
-        <p className="max-w-[62ch] text-[15px] leading-[1.65] text-[#F3E9EE]/90">
-          Scope creep rarely starts with bad intentions. It starts when an implied wish
-          in an initial email gets treated like a confirmed requirement. BriefReady keeps
-          facts, ambiguities, and missing decisions visibly apart.
+      <section className="space-y-gutter-md font-body text-body-lg leading-relaxed text-light-on-surface">
+        <p>
+          BriefReady is built for freelancers, studios, and small development teams
+          who lose time—and margin—to ambiguous client requests. Instead of
+          generating a smooth summary that hides missing requirements, BriefReady
+          anchors every confirmed claim to an exact source quotation.
         </p>
-      </Card>
+        <p className="font-body text-body-md text-light-on-surface-variant">
+          Deterministic Python rules inspect each extracted requirement for hedging
+          language, relative dates, flexible budgets, and missing project-type
+          decisions. Anything unverified stays marked{' '}
+          <strong className="font-medium text-light-on-surface">
+            To be confirmed
+          </strong>{' '}
+          and moves into structured Clarifications.
+        </p>
+      </section>
 
-      <div className="grid gap-4 md:grid-cols-3">
+      <section className="grid grid-cols-1 divide-y divide-light-outline-variant border-y border-light-outline-variant md:grid-cols-3 md:divide-x md:divide-y-0">
         {PRINCIPLES.map((item) => (
-          <Card key={item.number} padding="md" className="space-y-2.5">
-            <span className="font-mono text-[13px] font-medium text-[#C76545] tabular-nums">
-              {item.number}
+          <div
+            key={item.title}
+            className="flex flex-col gap-gutter-sm py-gutter-lg md:px-gutter-lg md:first:pl-0 md:last:pr-0"
+          >
+            <span className="font-mono text-mono-md text-light-primary">
+              {item.numeral}
             </span>
-            <h3 className="font-editorial text-[20px] font-medium text-[#292329]">
+            <h2 className="font-headline text-headline-md font-semibold text-light-on-surface">
               {item.title}
-            </h3>
-            <p className="text-[14px] leading-[1.65] text-[#66605D]">
+            </h2>
+            <p className="font-body text-body-sm text-light-on-surface-variant">
               {item.description}
             </p>
-          </Card>
+          </div>
         ))}
-      </div>
+      </section>
 
-      <Card padding="lg" className="space-y-4">
-        <h2 className="font-editorial text-[22px] font-medium text-[#292329]">
-          Delivery roadmap
+      <Card padding="lg" className="space-y-gutter-md">
+        <h2 className="font-headline text-headline-md font-semibold text-light-on-surface">
+          System Architecture
         </h2>
-        <div className="grid gap-6 border-t border-[#EDE6DB] pt-4 sm:grid-cols-2">
+        <div className="grid gap-gutter-lg border-t border-light-outline-variant pt-gutter-md sm:grid-cols-2">
           <div className="space-y-1.5">
-            <p className="text-[13px] font-semibold text-[#5C6C4F]">
-              Parts 1 &amp; 2 · Completed frontend workspace
+            <p className="font-title text-title-md text-light-secondary">
+              React + TypeScript Workspace
             </p>
-            <p className="text-[14px] leading-[1.6] text-[#66605D]">
-              Editorial dashboard shell, validated request editor, side-by-side evidence
-              highlighting, deterministic vague-term and missing-decision checks,
-              editable brief with “To be confirmed” safeguards, deliverables checklist,
-              clarification manager, demo reply review, scope comparison, change
-              requests, local history (max 10 sessions), and copy/Markdown/text exports.
+            <p className="font-body text-body-sm text-light-on-surface-variant">
+              Validated request editor, split-pane source evidence highlighting,
+              synchronised confirmed-only brief and deliverables checklist, 4-state
+              clarification resolution loop, requirement traceability, scope
+              comparison, change requests, local history (up to 10 sessions), and
+              Markdown/plain-text/PDF exports.
             </p>
           </div>
           <div className="space-y-1.5">
-            <p className="text-[13px] font-semibold text-[#8C5B4A]">
-              Pending backend integration
+            <p className="font-title text-title-md text-light-primary">
+              FastAPI + Python Verification Service
             </p>
-            <p className="text-[14px] leading-[1.6] text-[#66605D]">
-              FastAPI service providing live extraction, deterministic Python quotation
-              verification (populating the Trust Panel), streaming analysis, reply
-              evaluation, versioned scope diffs, and server-side PDF exports via
-              configured <code className="font-mono text-[13px]">VITE_API_BASE_URL</code>.
+            <p className="font-body text-body-sm text-light-on-surface-variant">
+              Stateless FastAPI service providing Gemini candidate extraction,
+              deterministic quotation and UTF-16 offset verification, rules-only
+              fallback, NDJSON streaming progress, client-reply evaluation, scope
+              comparison, and downloadable PDF generation via fpdf2.
             </p>
           </div>
         </div>

@@ -1,48 +1,157 @@
 @import "tailwindcss";
 
 @theme {
-  --color-burgundy: #542846;
-  --color-burgundy-hover: #431f37;
-  --color-burgundy-soft: #f3e9ee;
-  --color-plum: #351d35;
-  --color-ivory: #f7f2e9;
-  --color-cream: #f2ede3;
-  --color-surface: #ffffff;
-  --color-terracotta: #c76545;
-  --color-terracotta-soft: #f8ebe5;
-  --color-peach: #efb49a;
-  --color-sage: #8a9b7b;
-  --color-sage-dark: #5c6c4f;
-  --color-sage-soft: #eef2ea;
-  --color-gold: #d7b66d;
-  --color-gold-dark: #8c6e2c;
-  --color-gold-soft: #f7f1e1;
-  --color-ink: #292329;
-  --color-muted: #66605d;
-  --color-border-warm: #e6ddd0;
-  --color-border-subtle: #ede6db;
+  /* BriefReady Editorial Ledger — Copper & Stone Palette */
+  --color-success: #2e5a36;
+  --color-on-success: #ffffff;
+  --color-success-container: #e1f2e4;
+  --color-on-success-container: #183b1f;
 
-  --font-serif: "Fraunces", Georgia, "Times New Roman", serif;
-  --font-sans: "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --color-warning: #8f4f00;
+  --color-on-warning: #ffffff;
+  --color-warning-container: #fdebd0;
+  --color-on-warning-container: #5c3200;
 
-  --shadow-card: 0 1px 2px rgba(41, 35, 41, 0.04), 0 6px 20px rgba(41, 35, 41, 0.03);
-  --shadow-drawer: 8px 0 32px rgba(53, 29, 53, 0.14);
+  --color-light-primary: #6e2517;
+  --color-light-on-primary: #ffffff;
+  --color-light-primary-container: #8c3b2b;
+  --color-light-on-primary-container: #ffffff;
+
+  --color-light-secondary: #516445;
+  --color-light-on-secondary: #ffffff;
+  --color-light-secondary-container: #d0e7c0;
+  --color-light-on-secondary-container: #24351b;
+
+  --color-light-tertiary: #004541;
+  --color-light-on-tertiary: #ffffff;
+  --color-light-tertiary-container: #005f59;
+  --color-light-on-tertiary-container: #ffffff;
+
+  --color-light-error: #ba1a1a;
+  --color-light-on-error: #ffffff;
+  --color-light-error-container: #ffdad6;
+  --color-light-on-error-container: #93000a;
+
+  --color-light-background: #f9faf8;
+  --color-light-on-background: #191c1b;
+  --color-light-surface: #f9faf8;
+  --color-light-surface-dim: #d9dad8;
+  --color-light-surface-bright: #f9faf8;
+  --color-light-surface-container-lowest: #ffffff;
+  --color-light-surface-container-low: #f3f4f2;
+  --color-light-surface-container: #edeeec;
+  --color-light-surface-container-high: #e7e8e6;
+  --color-light-surface-container-highest: #e2e3e1;
+  --color-light-on-surface: #191c1b;
+  --color-light-surface-variant: #f8dcd7;
+  --color-light-on-surface-variant: #55423f;
+  --color-light-outline: #88726e;
+  --color-light-outline-variant: #dbc1bc;
+  --color-light-inverse-surface: #2e3130;
+  --color-light-inverse-on-surface: #f0f1ef;
+  --color-light-inverse-primary: #ffb4a5;
+
+  /* Typography Families */
+  --font-display: "Playfair Display", Georgia, "Times New Roman", serif;
+  --font-headline: "Playfair Display", Georgia, "Times New Roman", serif;
+  --font-serif: "Playfair Display", Georgia, "Times New Roman", serif;
+  --font-title: "Poppins", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-body: "Poppins", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-label: "Poppins", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-sans: "Poppins", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "Source Code Pro", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Typography Scale */
+  --text-display-lg: 3.25rem;
+  --text-display-lg--line-height: 3.625rem;
+  --text-display-lg--letter-spacing: -0.75px;
+
+  --text-display-lg-mobile: 2rem;
+  --text-display-lg-mobile--line-height: 2.375rem;
+  --text-display-lg-mobile--letter-spacing: -0.4px;
+
+  --text-display-md: 2.5rem;
+  --text-display-md--line-height: 2.875rem;
+  --text-display-md--letter-spacing: -0.5px;
+
+  --text-display-md-mobile: 1.75rem;
+  --text-display-md-mobile--line-height: 2.125rem;
+  --text-display-md-mobile--letter-spacing: -0.25px;
+
+  --text-headline-lg: 1.875rem;
+  --text-headline-lg--line-height: 2.25rem;
+  --text-headline-lg--letter-spacing: -0.25px;
+
+  --text-headline-md: 1.5rem;
+  --text-headline-md--line-height: 1.875rem;
+  --text-headline-md--letter-spacing: -0.15px;
+
+  --text-title-lg: 1.125rem;
+  --text-title-lg--line-height: 1.625rem;
+
+  --text-title-md: 1rem;
+  --text-title-md--line-height: 1.5rem;
+
+  --text-body-lg: 1rem;
+  --text-body-lg--line-height: 1.625rem;
+
+  --text-body-md: 0.875rem;
+  --text-body-md--line-height: 1.375rem;
+
+  --text-body-sm: 0.8125rem;
+  --text-body-sm--line-height: 1.25rem;
+
+  --text-label-lg: 0.875rem;
+  --text-label-lg--line-height: 1.25rem;
+  --text-label-lg--letter-spacing: 0.1px;
+
+  --text-label-md: 0.75rem;
+  --text-label-md--line-height: 1rem;
+  --text-label-md--letter-spacing: 0.2px;
+
+  --text-label-sm: 0.75rem;
+  --text-label-sm--line-height: 0.875rem;
+  --text-label-sm--letter-spacing: 0.3px;
+
+  --text-mono-md: 0.8125rem;
+  --text-mono-md--line-height: 1.25rem;
+
+  --text-mono-sm: 0.75rem;
+  --text-mono-sm--line-height: 1rem;
+  --text-mono-sm--letter-spacing: 0.1px;
+
+  /* Spacing & Gutter Tokens */
+  --spacing-gutter-xs: 4px;
+  --spacing-gutter-sm: 8px;
+  --spacing-gutter-md: 16px;
+  --spacing-gutter-lg: 24px;
+  --spacing-gutter-xl: 32px;
+  --spacing-section: 64px;
+  --spacing-page-margin: 32px;
+
+  /* Tactile Document Elevation */
+  --shadow-card: 0 1px 2px rgba(25, 28, 27, 0.05), 0 4px 14px rgba(25, 28, 27, 0.03);
+  --shadow-drawer: 8px 0 32px rgba(25, 28, 27, 0.14);
+
+  /* Motion Timing */
+  --ease-state-change: ease-out;
+  --ease-surface-enter: cubic-bezier(0.2, 0, 0, 1);
+  --ease-surface-exit: cubic-bezier(0.3, 0, 1, 1);
 }
 
 @layer base {
   html {
-    background-color: var(--color-cream);
-    color: var(--color-ink);
-    font-family: var(--font-sans);
+    background-color: var(--color-light-surface);
+    color: var(--color-light-on-surface);
+    font-family: var(--font-body);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     scroll-behavior: smooth;
   }
 
   body {
-    background-color: var(--color-cream);
-    color: var(--color-ink);
+    background-color: var(--color-light-surface);
+    color: var(--color-light-on-surface);
     min-height: 100vh;
     overflow-x: hidden;
   }
@@ -51,13 +160,13 @@
   h2,
   h3,
   .font-editorial {
-    font-family: var(--font-serif);
+    font-family: var(--font-headline);
     text-wrap: balance;
     font-optical-sizing: auto;
   }
 
   *:focus-visible {
-    outline: 2px solid var(--color-burgundy);
+    outline: 2px solid var(--color-light-primary);
     outline-offset: 2px;
   }
 }
@@ -69,7 +178,7 @@
 @keyframes briefready-page-enter {
   from {
     opacity: 0;
-    transform: translate3d(0, 5px, 0);
+    transform: translate3d(0, 4px, 0);
   }
   to {
     opacity: 1;
@@ -78,7 +187,7 @@
 }
 
 .page-transition-enter {
-  animation: briefready-page-enter 190ms cubic-bezier(0.16, 1, 0.3, 1);
+  animation: briefready-page-enter 200ms cubic-bezier(0.2, 0, 0, 1);
   will-change: opacity, transform;
 }
 

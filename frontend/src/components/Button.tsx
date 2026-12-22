@@ -11,19 +11,19 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   primary:
-    'bg-[#542846] text-white hover:bg-[#431F37] active:bg-[#351D35] border border-transparent shadow-xs disabled:bg-[#542846]/45 disabled:text-white/90',
+    'bg-light-primary text-light-on-primary hover:bg-light-primary-container active:bg-[#5D180B] border border-transparent disabled:bg-light-primary/45 disabled:text-white/90',
   secondary:
-    'bg-white text-[#292329] hover:bg-[#F7F2E9] active:bg-[#EDE6DB] border border-[#DFD5C7] disabled:bg-white/60 disabled:text-[#77716E]',
+    'bg-light-surface-container-lowest text-light-on-surface hover:bg-light-surface-container-low active:bg-light-surface-container border border-light-outline disabled:bg-light-surface-container-lowest/60 disabled:text-light-on-surface-variant',
   ghost:
-    'bg-transparent text-[#542846] hover:bg-[#F3E9EE] active:bg-[#EBDCE4] border border-transparent disabled:text-[#77716E]',
+    'bg-transparent text-light-primary hover:bg-light-surface-container-low active:bg-light-surface-container border border-transparent disabled:text-light-on-surface-variant',
   danger:
-    'bg-white text-[#A63D28] hover:bg-[#FBF0ED] active:bg-[#F6E1DC] border border-[#E5C6BE] disabled:text-[#A63D28]/50',
+    'bg-light-surface-container-lowest text-light-error hover:bg-light-error-container active:bg-[#F9C6C0] border border-light-error disabled:text-light-error/50',
 };
 
 const SIZE_CLASSES: Record<ButtonSize, string> = {
-  sm: 'min-h-[38px] px-3.5 py-1.5 text-[13px] rounded-lg gap-1.5',
-  md: 'min-h-[42px] px-4.5 py-2 text-sm rounded-xl gap-2',
-  lg: 'min-h-[46px] px-6 py-2.5 text-sm rounded-xl gap-2',
+  sm: 'min-h-[36px] px-gutter-md py-gutter-xs text-label-md rounded gap-gutter-xs',
+  md: 'min-h-[40px] px-gutter-md py-gutter-sm text-label-lg rounded gap-gutter-sm',
+  lg: 'min-h-[44px] px-gutter-lg py-gutter-sm text-label-lg rounded gap-gutter-sm',
 };
 
 export function Button({
@@ -37,7 +37,7 @@ export function Button({
   return (
     <button
       type={type}
-      className={`inline-flex items-center justify-center font-medium whitespace-nowrap shrink-0 transition-colors duration-150 cursor-pointer disabled:cursor-not-allowed ${VARIANT_CLASSES[variant]} ${SIZE_CLASSES[size]} ${className}`}
+      className={`inline-flex items-center justify-center font-label font-medium whitespace-nowrap shrink-0 transition-colors duration-[120ms] ease-out cursor-pointer disabled:cursor-not-allowed ${VARIANT_CLASSES[variant]} ${SIZE_CLASSES[size]} ${className}`}
       {...props}
     >
       {children}

@@ -74,7 +74,7 @@ export function ConfirmDialog({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#351D35]/40 px-4 py-6"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#191C1B]/45 px-gutter-md py-gutter-lg"
       role="dialog"
       aria-modal="true"
       aria-labelledby="confirm-dialog-title"
@@ -83,27 +83,27 @@ export function ConfirmDialog({
     >
       <div
         ref={dialogRef}
-        className="w-full max-w-md rounded-2xl border border-[#E6DDD0] bg-white p-6 shadow-xl"
+        className="w-full max-w-md rounded-md border border-light-outline-variant bg-light-surface-container-lowest p-gutter-lg shadow-xl"
         onClick={(event) => event.stopPropagation()}
       >
         <h2
           id="confirm-dialog-title"
-          className="font-editorial text-xl font-medium text-[#292329]"
+          className="font-headline text-headline-md font-semibold text-light-on-surface"
         >
           {title}
         </h2>
         <p
           id="confirm-dialog-desc"
-          className="mt-2.5 text-[14.5px] leading-[1.6] text-[#66605D]"
+          className="mt-gutter-sm font-body text-body-md text-light-on-surface-variant"
         >
           {description}
         </p>
-        <div className="mt-6 flex flex-wrap justify-end gap-2.5">
+        <div className="mt-gutter-lg flex flex-wrap justify-end gap-2.5">
           <button
             ref={cancelRef}
             type="button"
             onClick={onCancel}
-            className="inline-flex min-h-[40px] items-center justify-center rounded-xl border border-[#DFD5C7] bg-white px-4 py-2 text-sm font-medium text-[#292329] hover:bg-[#F7F2E9] cursor-pointer"
+            className="inline-flex min-h-[40px] items-center justify-center rounded border border-light-outline bg-light-surface-container-lowest px-gutter-md py-gutter-sm font-label text-label-lg text-light-on-surface transition-colors duration-[120ms] hover:bg-light-surface-container-low cursor-pointer"
           >
             {cancelLabel}
           </button>

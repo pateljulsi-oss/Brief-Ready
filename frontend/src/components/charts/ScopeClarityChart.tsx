@@ -20,17 +20,17 @@ interface ScopeClarityChartProps {
 }
 
 const SOURCE_STYLE_MAP: Record<ChartDataSourceKind, string> = {
-  demo_fixture: 'text-[#8C5B4A]',
-  verified_backend: 'text-[#4D5E41]',
-  local_heuristic: 'text-[#7C6024]',
-  mixed: 'text-[#542846]',
-  none: 'text-[#77716E]',
+  demo_fixture: 'text-light-primary',
+  verified_backend: 'text-success',
+  local_heuristic: 'text-warning',
+  mixed: 'text-light-tertiary',
+  none: 'text-light-on-surface-variant',
 };
 
 const TEXT_COLOR_MAP: Record<RequirementStatus, string> = {
-  confirmed: 'text-[#4D5E41]',
-  unclear: 'text-[#A85134]',
-  missing: 'text-[#7C6024]',
+  confirmed: 'text-success',
+  unclear: 'text-warning',
+  missing: 'text-light-error',
 };
 
 const RADIUS = 74;
@@ -102,17 +102,17 @@ export function ScopeClarityChart({
         <div className="space-y-1">
           <h3
             id={titleId}
-            className="font-editorial text-[21px] font-medium tracking-[-0.01em] text-[#292329]"
+            className="font-headline text-headline-md font-semibold text-light-on-surface"
           >
             Scope Clarity
           </h3>
-          <p className="text-[13.5px] leading-[1.55] text-[#66605D]">
+          <p className="font-body text-body-sm text-light-on-surface-variant">
             See how clearly the client&apos;s requirements are defined.
           </p>
         </div>
 
         <p
-          className={`inline-flex shrink-0 items-center gap-1.5 text-[12px] font-semibold ${SOURCE_STYLE_MAP[sourceInfo.kind]}`}
+          className={`inline-flex shrink-0 items-center gap-1.5 font-mono text-mono-sm ${SOURCE_STYLE_MAP[sourceInfo.kind]}`}
           title={sourceInfo.detail}
         >
           <SourceIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -121,12 +121,12 @@ export function ScopeClarityChart({
       </div>
 
       {metrics.total === 0 ? (
-        <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-[#DDD3C5] bg-[#FAF7F2] px-6 py-9 text-center">
-          <HelpCircle className="h-6 w-6 text-[#8C847E]" aria-hidden="true" />
-          <p className="mt-2.5 text-[14.5px] font-medium text-[#292329]">
+        <div className="flex flex-col items-center justify-center rounded border border-dashed border-light-outline bg-light-surface-container-low px-gutter-lg py-9 text-center">
+          <HelpCircle className="h-6 w-6 text-light-on-surface-variant" aria-hidden="true" />
+          <p className="mt-2.5 font-title text-title-md text-light-on-surface">
             No structured findings to chart yet
           </p>
-          <p className="mt-1 max-w-[46ch] text-[13px] leading-[1.55] text-[#66605D]">
+          <p className="mt-1 max-w-[46ch] font-body text-body-sm text-light-on-surface-variant">
             BriefReady never invents requirement counts for custom text without a
             connected backend verifier. Use the local Vague terms and Missing
             decisions tabs below, or load the interactive demo to preview the chart.
@@ -150,7 +150,7 @@ export function ScopeClarityChart({
                   cy="100"
                   r={RADIUS}
                   fill="none"
-                  stroke="#F2EDE3"
+                  stroke="#EDEEEC"
                   strokeWidth={STROKE_WIDTH}
                 />
 
@@ -180,7 +180,7 @@ export function ScopeClarityChart({
                       onMouseLeave={() => setHoveredStatus(null)}
                       onFocus={() => setHoveredStatus(segment.status)}
                       onBlur={() => setHoveredStatus(null)}
-                      className={`cursor-pointer outline-none transition-[stroke-width,stroke-dashoffset,opacity] duration-300 ease-out focus-visible:opacity-100 ${
+                      className={`cursor-pointer outline-none transition-[stroke-width,stroke-dashoffset,opacity] duration-200 ease-out focus-visible:opacity-100 ${
                         isDimmed ? 'opacity-40' : 'opacity-100'
                       }`}
                     />
@@ -192,25 +192,25 @@ export function ScopeClarityChart({
                 {activeDatum ? (
                   <>
                     <span
-                      className={`font-editorial text-[34px] leading-none font-medium tabular-nums ${
+                      className={`font-headline text-[34px] leading-none font-semibold tabular-nums ${
                         TEXT_COLOR_MAP[activeDatum.status]
                       }`}
                     >
                       {activeDatum.count}
                     </span>
-                    <span className="mt-1 text-[12px] font-semibold text-[#292329]">
+                    <span className="mt-1 font-label text-label-md text-light-on-surface">
                       {activeDatum.label}
                     </span>
-                    <span className="font-mono text-[11.5px] text-[#77716E] tabular-nums">
+                    <span className="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">
                       {formatChartPercentage(activeDatum.percentage)}
                     </span>
                   </>
                 ) : (
                   <>
-                    <span className="font-editorial text-[36px] leading-none font-medium text-[#292329] tabular-nums">
+                    <span className="font-headline text-[36px] leading-none font-semibold text-light-on-surface tabular-nums">
                       {metrics.total}
                     </span>
-                    <span className="mt-1 text-[12px] font-medium text-[#66605D]">
+                    <span className="mt-1 font-label text-label-md text-light-on-surface-variant">
                       {metrics.total === 1 ? 'finding' : 'findings'}
                     </span>
                   </>
@@ -227,8 +227,8 @@ export function ScopeClarityChart({
                   item.status === 'confirmed'
                     ? CheckCircle2
                     : item.status === 'unclear'
-                      ? AlertCircle
-                      : HelpCircle;
+                      ? HelpCircle
+                      : AlertCircle;
                 return (
                   <li key={item.status}>
                     <button
@@ -237,10 +237,10 @@ export function ScopeClarityChart({
                       onMouseLeave={() => setHoveredStatus(null)}
                       onFocus={() => setHoveredStatus(item.status)}
                       onBlur={() => setHoveredStatus(null)}
-                      className={`flex w-full items-center justify-between gap-4 rounded-xl border px-3.5 py-2.5 text-left transition-colors duration-150 cursor-pointer ${
+                      className={`flex w-full items-center justify-between gap-4 rounded border px-3.5 py-2.5 text-left transition-colors duration-[120ms] cursor-pointer ${
                         isActive
-                          ? 'border-[#542846]/35 bg-[#F7F2E9]'
-                          : 'border-[#EDE6DB] bg-[#FAF7F2]/60 hover:bg-[#F7F2E9]'
+                          ? 'border-light-primary bg-light-surface-container-low'
+                          : 'border-light-outline-variant bg-light-surface hover:bg-light-surface-container-low'
                       }`}
                     >
                       <span className="flex min-w-0 items-center gap-2.5">
@@ -253,16 +253,16 @@ export function ScopeClarityChart({
                           className={`h-3.5 w-3.5 shrink-0 ${TEXT_COLOR_MAP[item.status]}`}
                           aria-hidden="true"
                         />
-                        <span className="text-[14px] font-medium text-[#292329]">
+                        <span className="font-label text-label-lg text-light-on-surface">
                           {item.label}
                         </span>
                       </span>
 
                       <span className="flex shrink-0 items-baseline gap-3 font-mono tabular-nums">
-                        <span className="text-[14px] font-medium text-[#292329]">
+                        <span className="text-mono-md text-light-on-surface">
                           {item.count}
                         </span>
-                        <span className="w-[46px] text-right text-[12.5px] text-[#77716E]">
+                        <span className="w-[46px] text-right text-mono-sm text-light-on-surface-variant">
                           {formatChartPercentage(item.percentage)}
                         </span>
                       </span>
@@ -275,11 +275,11 @@ export function ScopeClarityChart({
             <div
               role="status"
               aria-live="polite"
-              className="rounded-xl bg-[#F7F2E9] px-3.5 py-2.5 text-[12.5px] leading-[1.5] text-[#5F5855]"
+              className="rounded border border-light-outline-variant bg-light-surface-container-low px-3.5 py-2.5 font-body text-body-sm text-light-on-surface-variant"
             >
               {activeDatum ? (
                 <p>
-                  <span className="font-semibold text-[#292329]">
+                  <span className="font-semibold text-light-on-surface">
                     {activeDatum.label} ({activeDatum.count} of {metrics.total},{' '}
                     {formatChartPercentage(activeDatum.percentage)}):{' '}
                   </span>

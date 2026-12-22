@@ -1,4 +1,4 @@
-import { AlertTriangle, CheckCircle2, HelpCircle } from 'lucide-react';
+import { AlertCircle, CheckCircle2, HelpCircle } from 'lucide-react';
 import type { RequirementStatus } from '../types';
 
 export const REQUIREMENT_STATUS_META: Record<
@@ -7,30 +7,30 @@ export const REQUIREMENT_STATUS_META: Record<
     label: string;
     explanation: string;
     textColor: string;
+    badgeClasses: string;
     icon: typeof CheckCircle2;
-    dotBg: string;
   }
 > = {
   confirmed: {
     label: 'Confirmed',
     explanation: 'Directly supported by explicit wording in the client request.',
-    textColor: 'text-[#4D5E41]',
+    textColor: 'text-success',
+    badgeClasses: 'bg-success-container text-on-success-container',
     icon: CheckCircle2,
-    dotBg: 'bg-[#EEF2EA]',
   },
   unclear: {
     label: 'Unclear',
     explanation: 'Mentioned vaguely or conditionally; needs clarification before quoting.',
-    textColor: 'text-[#A85134]',
-    icon: AlertTriangle,
-    dotBg: 'bg-[#F8EBE5]',
+    textColor: 'text-warning',
+    badgeClasses: 'bg-warning-container text-on-warning-container',
+    icon: HelpCircle,
   },
   missing: {
     label: 'Missing',
     explanation: 'Key decision area not addressed in the source text.',
-    textColor: 'text-[#7C6024]',
-    icon: HelpCircle,
-    dotBg: 'bg-[#F7F1E1]',
+    textColor: 'text-light-error',
+    badgeClasses: 'bg-light-error-container text-light-on-error-container',
+    icon: AlertCircle,
   },
 };
 
@@ -47,16 +47,17 @@ export function RequirementStatusBadge({
   const Icon = meta.icon;
 
   return (
-    <div className="space-y-0.5">
+    <div className="space-y-1">
       <span
+        role="status"
         title={meta.explanation}
-        className={`inline-flex items-center gap-1.5 text-[12.5px] font-semibold ${meta.textColor}`}
+        className={`inline-flex items-center gap-gutter-xs rounded-sm px-gutter-sm py-gutter-xs font-label text-label-sm ${meta.badgeClasses}`}
       >
         <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
         <span>{meta.label}</span>
       </span>
       {showExplanation ? (
-        <p className="text-[12px] leading-[1.45] text-[#77716E]">
+        <p className="font-body text-body-sm text-light-on-surface-variant">
           {meta.explanation}
         </p>
       ) : null}

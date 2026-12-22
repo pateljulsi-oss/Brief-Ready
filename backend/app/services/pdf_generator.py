@@ -42,7 +42,7 @@ class _BriefReadyPDF(FPDF):
     def header(self) -> None:
         self.set_x(self.l_margin)
         self.set_font("Helvetica", "B", 9)
-        self.set_text_color(84, 40, 70)  # BriefReady Burgundy (#542846)
+        self.set_text_color(84, 40, 70)
         self.cell(
             self.epw,
             6,
@@ -155,19 +155,32 @@ def render_change_request_pdf(payload: ChangeRequestPdfExportRequest) -> bytes:
     pdf.ln(2)
 
     status_labels = {
-        "proposed": "Proposed (pending human & client review)",
+        "proposed": "Proposed (pending review)",
         "needs_discussion": "Needs discussion",
-        "approved": "Approved by client",
+        "approved": "Approved",
         "declined": "Declined",
     }
+    stage_labels = {
+        "approval_requested": "Approval requested (awaiting review and client sign-off)",
+        "internal_recorded": "Internal team decision recorded (awaiting actual client confirmation)",
+        "client_confirmed": "Client confirmation received",
+    }
+
     readable_status = status_labels.get(payload.status, payload.status)
+    effective_stage = payload.approvalStage or (
+        "client_confirmed" if payload.status == "approved" else "approval_requested"
+    )
+    readable_stage = stage_labels.get(effective_stage, effective_stage)
 
     pdf.set_font("Helvetica", "B", 10.5)
-    pdf.set_text_color(168, 81, 52)
+    if effective_stage == "client_confirmed" and payload.status == "approved":
+        pdf.set_text_color(77, 94, 65)
+    else:
+        pdf.set_text_color(168, 81, 52)
     _write_wrapped(
         pdf,
         5.5,
-        f"Status: {readable_status}. Generating this PDF does not by itself approve the change.",
+        f"Status: {readable_status} | Stage: {readable_stage}. Generating this PDF does not by itself constitute client approval.",
     )
     pdf.ln(3)
 

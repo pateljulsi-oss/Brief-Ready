@@ -1,34 +1,43 @@
+import { ArrowRight, FlaskConical } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Button } from '../components/Button';
-import { ScopeClarityChart } from '../components/charts/ScopeClarityChart';
+import { Card } from '../components/Card';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { PageHeader } from '../components/PageHeader';
 import { SectionNotice } from '../components/SectionNotice';
-import { buildDemoBakeryFindings, DEMO_BAKERY_REQUEST } from '../data/demoFixtures';
-import { AnalysisWorkspacePanel } from '../features/analysis/AnalysisWorkspacePanel';
+import {
+  buildDemoBakeryFindings,
+  DEMO_BAKERY_REQUEST,
+  DEMO_CLARIFICATION_QUESTIONS,
+  DEMO_CONFIRMED_CHECKLIST,
+  DEMO_ORIGINAL_BRIEF_FIELDS,
+} from '../data/demoFixtures';
 import { RequestComposer } from '../features/analysis/RequestComposer';
-import { SessionResultPreview } from '../features/analysis/SessionResultPreview';
 import { useWorkspace } from '../hooks/useWorkspaceContext';
-import { submitRequestDraft } from '../services/analysisClient';
 import { briefReadyApi } from '../services/apiService';
-import type {
-  RequirementStatus,
-  SampleRequestTemplate,
-} from '../types';
+import {
+  saveChecklist,
+  saveClarifications,
+  saveEditableBrief,
+} from '../services/storageService';
+import type { SampleRequestTemplate } from '../types';
 import { validateClientRequest } from '../utils/validation';
 
 export function AnalyseRequestPage() {
   const {
     sessions,
-    addSession,
     storageError,
     storageWarning,
     settings,
     analysisDraft,
     updateAnalysisDraft,
     resetAnalysisDraft,
+    isAnalyzing,
+    startAnalysis,
+    clearAnalysisError,
   } = useWorkspace();
+  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
 
   const {
@@ -36,29 +45,16 @@ export function AnalyseRequestPage() {
     requestText,
     source,
     demoModeActive,
-    demoFindings,
     backendAnalysis,
     savedResult,
   } = analysisDraft;
 
   const [showValidationError, setShowValidationError] = useState(false);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [progressMessage, setProgressMessage] = useState<string | null>(null);
-  const [submitError, setSubmitError] = useState<string | null>(null);
   const [confirmClearOpen, setConfirmClearOpen] = useState(false);
   const [liveAnnouncement, setLiveAnnouncement] = useState('');
   const lastLoadedSessionIdRef = useRef<string | null>(null);
-  const isMountedRef = useRef(true);
 
   const backendConfigured = briefReadyApi.isConfigured();
-
-  useEffect(() => {
-    isMountedRef.current = true;
-    return () => {
-      isMountedRef.current = false;
-    };
-  }, []);
-
   const sessionParam = searchParams.get('session');
 
   useEffect(() => {
@@ -72,6 +68,17 @@ export function AnalyseRequestPage() {
       lastLoadedSessionIdRef.current = sessionParam;
       const isBakeryDemo =
         !found.analysis && found.requestText === DEMO_BAKERY_REQUEST.text;
+
+      if (found.analysis) {
+        try {
+          saveEditableBrief(found.analysis.briefFields);
+          saveChecklist(found.analysis.checklist);
+          saveClarifications(found.analysis.clarifications);
+        } catch {
+          // Non-fatal if storage is blocked
+        }
+      }
+
       updateAnalysisDraft({
         projectType: found.projectType,
         requestText: found.requestText,
@@ -87,9 +94,9 @@ export function AnalyseRequestPage() {
         },
       });
       setShowValidationError(false);
-      setSubmitError(null);
+      clearAnalysisError();
     }
-  }, [sessionParam, sessions, updateAnalysisDraft]);
+  }, [sessionParam, sessions, updateAnalysisDraft, clearAnalysisError]);
 
   const validation = useMemo(
     () => validateClientRequest(requestText),
@@ -97,18 +104,16 @@ export function AnalyseRequestPage() {
   );
 
   const handleLoadSample = (sample: SampleRequestTemplate) => {
-    const isBakeryDemo = !backendConfigured && sample.id === DEMO_BAKERY_REQUEST.id;
     updateAnalysisDraft({
       projectType: sample.projectType,
       requestText: sample.text,
       source: 'sample',
       savedResult: null,
       backendAnalysis: null,
-      demoModeActive: isBakeryDemo,
-      ...(isBakeryDemo ? { demoFindings: buildDemoBakeryFindings() } : {}),
+      demoModeActive: false,
     });
     setShowValidationError(false);
-    setSubmitError(null);
+    clearAnalysisError();
     if (sessionParam) {
       setSearchParams({}, { replace: true });
     }
@@ -117,8 +122,7 @@ export function AnalyseRequestPage() {
   const executeClear = () => {
     resetAnalysisDraft(projectType);
     setShowValidationError(false);
-    setSubmitError(null);
-    setProgressMessage(null);
+    clearAnalysisError();
     setConfirmClearOpen(false);
     setLiveAnnouncement('Request editor cleared.');
     if (sessionParam) {
@@ -135,10 +139,8 @@ export function AnalyseRequestPage() {
     }
   };
 
-  const handleSubmit = async () => {
-    setSubmitError(null);
-    setProgressMessage(null);
-    updateAnalysisDraft({ savedResult: null, backendAnalysis: null });
+  const handleSubmit = () => {
+    clearAnalysisError();
 
     if (!validation.valid) {
       setShowValidationError(true);
@@ -149,165 +151,73 @@ export function AnalyseRequestPage() {
     }
 
     setShowValidationError(false);
-    setIsSubmitting(true);
     setLiveAnnouncement(
       backendConfigured
-        ? 'Sending client request to BriefReady backend for extraction and verification.'
-        : 'Validating and saving client request locally.'
+        ? 'Starting analysis and navigating to Evidence Review.'
+        : 'Saving request locally and navigating to Evidence Review.'
     );
 
-    try {
-      const response = await submitRequestDraft(
-        {
-          projectType,
-          requestText,
-          source,
-        },
-        (msg) => {
-          if (isMountedRef.current) {
-            setProgressMessage(msg);
-          }
-        }
-      );
-
-      const saved = addSession(response.session);
-      if (!saved) {
-        const storageMsg =
-          'Analysis completed, but browser storage refused to save the history entry.';
-        if (isMountedRef.current) {
-          setSubmitError(storageMsg);
-          setLiveAnnouncement(storageMsg);
-        }
-        return;
-      }
-
-      updateAnalysisDraft({
-        demoModeActive: false,
-        backendAnalysis: response.analysis ?? null,
-        savedResult: {
-          session: response.session,
-          message: response.message,
-        },
-      });
-      if (isMountedRef.current) {
-        setLiveAnnouncement(
-          response.backendConnected
-            ? `Analysis complete for ${response.session.title}. Brief, checklist, and clarification questions updated.`
-            : `Request saved locally as ${response.session.title}.`
-        );
-        if (sessionParam) {
-          setSearchParams({}, { replace: true });
-        }
-      }
-    } catch (error) {
-      const message =
-        error instanceof Error
-          ? error.message
-          : 'An unexpected issue prevented this request from being analysed.';
-      if (isMountedRef.current) {
-        setSubmitError(message);
-        setLiveAnnouncement(message);
-      }
-    } finally {
-      if (isMountedRef.current) {
-        setIsSubmitting(false);
-        setProgressMessage(null);
-      }
+    if (sessionParam) {
+      setSearchParams({}, { replace: true });
     }
+
+    void startAnalysis({
+      projectType,
+      requestText,
+      source,
+    });
+    navigate('/evidence');
   };
 
   const handleLoadInteractiveDemo = () => {
+    const initialDemoFindings = buildDemoBakeryFindings();
+    try {
+      saveEditableBrief(DEMO_ORIGINAL_BRIEF_FIELDS);
+      saveChecklist(DEMO_CONFIRMED_CHECKLIST);
+      saveClarifications(DEMO_CLARIFICATION_QUESTIONS);
+    } catch {
+      // Non-fatal
+    }
     updateAnalysisDraft({
       projectType: DEMO_BAKERY_REQUEST.projectType,
       requestText: DEMO_BAKERY_REQUEST.text,
       source: 'sample',
       savedResult: null,
       backendAnalysis: null,
-      demoFindings: buildDemoBakeryFindings(),
+      demoFindings: initialDemoFindings,
       demoModeActive: true,
     });
     setShowValidationError(false);
-    setSubmitError(null);
+    clearAnalysisError();
     setLiveAnnouncement(
-      'Loaded Alder Street Bakery interactive demo fixture with 9 structured findings and local checks.'
+      'Loaded Alder Street Bakery interactive demo fixture and opened Evidence Review.'
     );
     if (sessionParam) {
       setSearchParams({}, { replace: true });
     }
+    navigate('/evidence');
   };
 
-  const handleUpdateFindingStatus = (id: string, nextStatus: RequirementStatus) => {
-    if (backendAnalysis) {
-      const updatedAnalysis = {
-        ...backendAnalysis,
-        findings: backendAnalysis.findings.map((item) =>
-          item.id === id ? { ...item, status: nextStatus } : item
-        ),
-      };
-      updateAnalysisDraft({ backendAnalysis: updatedAnalysis });
-      if (savedResult) {
-        const updatedSession = {
-          ...savedResult.session,
-          updatedAt: new Date().toISOString(),
-          analysis: updatedAnalysis,
-        };
-        addSession(updatedSession);
-        updateAnalysisDraft({
-          savedResult: { ...savedResult, session: updatedSession },
-        });
-      }
-      return;
-    }
-
-    updateAnalysisDraft({
-      demoFindings: demoFindings.map((item) =>
-        item.id === id ? { ...item, status: nextStatus } : item
-      ),
-    });
-  };
-
-  const handleResetFindingStatuses = () => {
-    if (backendAnalysis) {
-      const resetAnalysis = {
-        ...backendAnalysis,
-        findings: backendAnalysis.findings.map((item) => ({
-          ...item,
-          status: item.originalStatus,
-        })),
-      };
-      updateAnalysisDraft({ backendAnalysis: resetAnalysis });
-      return;
-    }
-    updateAnalysisDraft({
-      demoFindings: demoFindings.map((item) => ({
-        ...item,
-        status: item.originalStatus,
-      })),
-    });
-  };
-
-  const activeIsDemoFixture =
-    demoModeActive && !backendAnalysis && requestText === DEMO_BAKERY_REQUEST.text;
-  const activeFindings = backendAnalysis
-    ? backendAnalysis.findings
-    : activeIsDemoFixture
-      ? demoFindings
-      : [];
-  const shouldShowAnalysisPanel =
-    Boolean(backendAnalysis) || Boolean(savedResult) || activeIsDemoFixture;
+  const hasExistingResults =
+    Boolean(backendAnalysis) ||
+    Boolean(savedResult?.session.analysis) ||
+    (demoModeActive && requestText === DEMO_BAKERY_REQUEST.text) ||
+    sessions.some((s) => Boolean(s.analysis));
 
   return (
-    <div className="space-y-7">
+    <div className="space-y-gutter-xl">
       <div role="status" aria-live="polite" aria-atomic="true" className="sr-only">
         {liveAnnouncement}
       </div>
+
       <PageHeader
-        eyebrow="Analysis workspace"
-        title="Analyse a client request"
-        description="Paste an email, inquiry form message, or brief summary to extract requirements, verify quotations, and inspect evidence side by side."
+        eyebrow="Stage I · Request Intake"
+        title="Analyse a Client Request"
+        description="Paste an email thread, inquiry message, or discovery summary. Submitting runs extraction and Python verification on the dedicated Analysis & Evidence Review page."
         actions={
           <Button variant="secondary" size="sm" onClick={handleLoadInteractiveDemo}>
-            Load interactive demo
+            <FlaskConical className="h-4 w-4" aria-hidden="true" />
+            <span>Load interactive demo</span>
           </Button>
         }
       />
@@ -315,13 +225,13 @@ export function AnalyseRequestPage() {
       {!backendConfigured ? (
         <SectionNotice tone="info" title="Frontend-only mode (no backend connected)">
           BriefReady validates your input and saves up to 10 sessions inside your
-          browser. Set <code className="font-mono text-[12.5px]">VITE_API_BASE_URL</code>{' '}
+          browser. Set <code className="font-mono text-mono-sm">VITE_API_BASE_URL</code>{' '}
           to enable live backend extraction and verification.
         </SectionNotice>
       ) : (
         <SectionNotice tone="success" title="Backend API connected">
           Connected to{' '}
-          <code className="font-mono text-[12.5px]">{briefReadyApi.getBaseUrl()}</code>.
+          <code className="font-mono text-mono-sm">{briefReadyApi.getBaseUrl()}</code>.
           Requests are verified by Python before appearing as confirmed scope.
         </SectionNotice>
       )}
@@ -338,77 +248,116 @@ export function AnalyseRequestPage() {
         </SectionNotice>
       ) : null}
 
-      <RequestComposer
-        projectType={projectType}
-        onProjectTypeChange={(type) => {
-          updateAnalysisDraft({ projectType: type, savedResult: null });
-        }}
-        requestText={requestText}
-        onRequestTextChange={(text) => {
-          updateAnalysisDraft({
-            requestText: text,
-            ...(source === 'sample' && text.trim().length === 0
-              ? { source: 'user' as const }
-              : {}),
-            ...(demoModeActive && text !== DEMO_BAKERY_REQUEST.text
-              ? { demoModeActive: false }
-              : {}),
-            ...(savedResult ? { savedResult: null } : {}),
-            ...(backendAnalysis ? { backendAnalysis: null } : {}),
-          });
-          setSubmitError(null);
-        }}
-        source={source}
-        onLoadSample={handleLoadSample}
-        onClear={handleClearClick}
-        onSubmit={handleSubmit}
-        validation={validation}
-        showValidationError={showValidationError}
-        isSubmitting={isSubmitting}
-        submitError={submitError}
-        relaxedFont={settings.relaxedEditorFont}
-      />
-
-      {isSubmitting && progressMessage ? (
-        <SectionNotice tone="info" title="Analysing request">
-          {progressMessage}
-        </SectionNotice>
-      ) : null}
-
-      {savedResult && !backendAnalysis ? (
-        <SessionResultPreview
-          session={savedResult.session}
-          message={savedResult.message}
-        />
-      ) : null}
-
-      {shouldShowAnalysisPanel && requestText.trim().length > 0 ? (
-        <section aria-label="Analysis results review" className="space-y-4 pt-2">
-          <h2 className="font-editorial text-[24px] font-medium tracking-[-0.01em] text-[#292329]">
-            Request review &amp; evidence highlighting
-          </h2>
-          <ScopeClarityChart
-            findings={activeFindings}
-            isDemoFixture={activeIsDemoFixture}
-            trustSummary={backendAnalysis?.trustSummary ?? null}
-          />
-          <AnalysisWorkspacePanel
+      {/* Asymmetric 12-Column Intake Layout */}
+      <div className="grid grid-cols-1 items-start gap-gutter-xl lg:grid-cols-12">
+        <div className="lg:col-span-8">
+          <RequestComposer
+            projectType={projectType}
+            onProjectTypeChange={(type) => {
+              updateAnalysisDraft({ projectType: type, savedResult: null });
+            }}
             requestText={requestText}
-            projectType={backendAnalysis?.projectType ?? projectType}
-            findings={activeFindings}
-            onUpdateFindingStatus={handleUpdateFindingStatus}
-            onResetFindingStatuses={
-              activeFindings.length > 0 ? handleResetFindingStatuses : undefined
-            }
-            isDemoFixture={activeIsDemoFixture}
-            trustSummary={backendAnalysis?.trustSummary ?? null}
-            analysisMode={backendAnalysis?.analysisMode}
-            fallbackReason={backendAnalysis?.fallbackReason}
-            backendVagueTerms={backendAnalysis?.vagueTerms}
-            backendMissingDecisions={backendAnalysis?.missingDecisions}
+            onRequestTextChange={(text) => {
+              updateAnalysisDraft({
+                requestText: text,
+                ...(source === 'sample' && text.trim().length === 0
+                  ? { source: 'user' as const }
+                  : {}),
+                ...(demoModeActive && text !== DEMO_BAKERY_REQUEST.text
+                  ? { demoModeActive: false }
+                  : {}),
+                ...(savedResult ? { savedResult: null } : {}),
+                ...(backendAnalysis ? { backendAnalysis: null } : {}),
+              });
+              clearAnalysisError();
+            }}
+            source={source}
+            onLoadSample={handleLoadSample}
+            onClear={handleClearClick}
+            onSubmit={handleSubmit}
+            validation={validation}
+            showValidationError={showValidationError}
+            isSubmitting={isAnalyzing}
+            submitError={null}
+            relaxedFont={settings.relaxedEditorFont}
           />
-        </section>
-      ) : null}
+        </div>
+
+        {/* Right 4 Cols: Intake Guidance, Demo Action & Active Session Link */}
+        <aside className="flex flex-col gap-gutter-lg lg:col-span-4">
+          <Card tone="ivory" padding="md" className="space-y-gutter-md">
+            <h2 className="font-title text-title-md text-light-on-surface">
+              What happens next
+            </h2>
+            <ol className="flex flex-col gap-gutter-md font-body text-body-sm text-light-on-surface-variant">
+              <li className="flex items-start gap-gutter-sm">
+                <span className="font-mono text-mono-sm text-light-primary">1.</span>
+                <span>
+                  AI isolates candidate requirements, deliverables, and constraints
+                  from your raw text.
+                </span>
+              </li>
+              <li className="flex items-start gap-gutter-sm">
+                <span className="font-mono text-mono-sm text-light-secondary">2.</span>
+                <span>
+                  Python verifies exact source quotes and flags hedging words like{' '}
+                  <em>“modern”</em> or <em>“probably”</em>.
+                </span>
+              </li>
+              <li className="flex items-start gap-gutter-sm">
+                <span className="font-mono text-mono-sm text-light-tertiary">3.</span>
+                <span>
+                  BriefReady opens the dedicated Evidence Review stage so you inspect
+                  every quote before building a Project Brief.
+                </span>
+              </li>
+            </ol>
+          </Card>
+
+          <Card padding="md" className="space-y-gutter-sm">
+            <div className="flex items-center justify-between">
+              <h2 className="font-title text-title-md text-light-on-surface">
+                Sample Demo Fixture
+              </h2>
+              <span className="font-mono text-mono-sm text-light-on-surface-variant">
+                Bakery RFP
+              </span>
+            </div>
+            <p className="font-body text-body-sm text-light-on-surface-variant">
+              Want to preview verbatim quote highlighting immediately? Load the
+              Alder Street Bakery inquiry and open Evidence Review.
+            </p>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={handleLoadInteractiveDemo}
+              className="mt-1 w-full"
+            >
+              <FlaskConical className="h-4 w-4" aria-hidden="true" />
+              <span>Load Bakery Demo</span>
+            </Button>
+          </Card>
+
+          {hasExistingResults ? (
+            <Card padding="md" className="space-y-gutter-sm">
+              <h2 className="font-title text-title-md text-light-on-surface">
+                Existing Review Available
+              </h2>
+              <p className="font-body text-body-sm text-light-on-surface-variant">
+                Your previously saved analysis results remain preserved and ready on
+                the Evidence Review page.
+              </p>
+              <Link
+                to="/evidence"
+                className="inline-flex w-full items-center justify-center gap-1.5 rounded border border-light-outline bg-light-surface-container-lowest px-gutter-md py-gutter-sm font-label text-label-md text-light-on-surface transition-colors hover:bg-light-surface-container-low"
+              >
+                <span>Open Evidence Review</span>
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </Link>
+            </Card>
+          ) : null}
+        </aside>
+      </div>
 
       <ConfirmDialog
         open={confirmClearOpen}

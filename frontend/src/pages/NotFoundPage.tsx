@@ -7,46 +7,46 @@ export function NotFoundPage() {
 
   return (
     <div className="mx-auto max-w-2xl py-6 sm:py-12">
-      <Card padding="lg" className="space-y-6 text-center">
-        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#F7F2E9] text-[#542846]">
+      <Card padding="lg" className="space-y-gutter-lg text-center">
+        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded border border-light-outline-variant bg-light-surface-container-low text-light-primary">
           <Compass className="h-6 w-6" aria-hidden="true" />
         </div>
 
         <div className="space-y-2">
-          <p className="font-mono text-[13px] font-medium text-[#8C5B4A] tabular-nums">
-            404 · Page not found
+          <p className="font-mono text-mono-sm text-light-primary tabular-nums">
+            404 · PAGE NOT FOUND
           </p>
-          <h1 className="font-editorial text-[clamp(1.75rem,3vw,2.25rem)] font-medium leading-[1.15] text-[#292329]">
+          <h1 className="font-headline text-display-md-mobile font-semibold text-light-on-surface md:text-headline-lg">
             We could not find that workspace page
           </h1>
-          <p className="mx-auto max-w-md text-[14.5px] leading-[1.6] text-[#66605D]">
+          <p className="mx-auto max-w-md font-body text-body-md text-light-on-surface-variant">
             No page is registered at{' '}
-            <code className="font-mono text-[13px] text-[#542846] break-all">
+            <code className="font-mono text-mono-sm text-light-primary break-all">
               {pathname}
             </code>
             . Your saved local drafts and workspace edits remain safe.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
+        <div className="flex flex-wrap items-center justify-center gap-gutter-sm pt-1">
           <Link
-            to="/"
-            className="inline-flex min-h-[42px] items-center gap-2 rounded-xl bg-[#542846] px-5 py-2 text-[14px] font-medium text-white transition-colors hover:bg-[#431F37]"
+            to="/overview"
+            className="inline-flex min-h-[42px] items-center gap-2 rounded bg-light-primary px-gutter-lg py-gutter-sm font-label text-label-lg text-light-on-primary transition-colors hover:bg-light-primary-container"
           >
-            <span>Go to Overview</span>
-            <ArrowRight className="h-4 w-4 text-[#EFB49A]" aria-hidden="true" />
+            <span>Open Workspace Overview</span>
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </Link>
           <Link
-            to="/analyse"
-            className="inline-flex min-h-[42px] items-center rounded-xl border border-[#DFD5C7] bg-[#F7F2E9] px-4 py-2 text-[14px] font-medium text-[#292329] transition-colors hover:bg-[#EFE7DA]"
+            to="/"
+            className="inline-flex min-h-[42px] items-center rounded border border-light-outline bg-light-surface-container-lowest px-gutter-md py-gutter-sm font-label text-label-lg text-light-on-surface transition-colors hover:bg-light-surface-container-low"
           >
-            Analyse Request
+            Landing Page
           </Link>
           <Link
             to="/history"
-            className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-[#E6DDD0] bg-white px-4 py-2 text-[14px] font-medium text-[#4B4543] transition-colors hover:bg-[#FAF7F2]"
+            className="inline-flex min-h-[42px] items-center gap-1.5 rounded border border-light-outline-variant bg-light-surface-container-low px-gutter-md py-gutter-sm font-label text-label-lg text-light-on-surface-variant transition-colors hover:text-light-on-surface"
           >
-            <History className="h-4 w-4 text-[#77716E]" aria-hidden="true" />
+            <History className="h-4 w-4" aria-hidden="true" />
             <span>History</span>
           </Link>
         </div>

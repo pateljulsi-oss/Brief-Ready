@@ -6,9 +6,9 @@ import type {
 } from '../types';
 
 export const STATUS_CHART_COLORS: Record<RequirementStatus, string> = {
-  confirmed: '#8A9B7B', // Sage Green
-  unclear: '#C76545', // Terracotta
-  missing: '#D7B66D', // Muted Gold
+  confirmed: '#516445', // Deep Olive
+  unclear: '#8F4F00', // Copper Amber
+  missing: '#BA1A1A', // Archival Crimson
 };
 
 export const STATUS_CHART_LABELS: Record<RequirementStatus, string> = {
@@ -217,7 +217,11 @@ export function computeScopeClarityMetrics(
   };
 
   for (const finding of findings) {
-    if (finding.status === 'confirmed' || finding.status === 'unclear' || finding.status === 'missing') {
+    if (
+      finding.status === 'confirmed' ||
+      finding.status === 'unclear' ||
+      finding.status === 'missing'
+    ) {
       counts[finding.status] += 1;
     }
   }

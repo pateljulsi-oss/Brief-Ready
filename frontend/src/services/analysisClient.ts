@@ -4,10 +4,12 @@ import {
   type LocalAnalysisSession,
   type ProjectType,
 } from '../types';
+import { API_ENDPOINTS } from '../types/api';
 import { isPlainObject, safeParseJson } from '../utils/apiResponseGuard';
+import { validateApiAnalyzeResponse } from '../utils/domainValidators';
 import { createLocalId } from '../utils/id';
 import { deriveSessionTitle, validateClientRequest } from '../utils/validation';
-import { briefReadyApi } from './apiService';
+import { briefReadyApi, BriefReadyApiError } from './apiService';
 import {
   saveChecklist,
   saveClarifications,
@@ -27,26 +29,73 @@ export interface SubmitRequestResponse {
   message: string;
 }
 
-function isValidBackendAnalyzeResponse(data: unknown): data is BackendAnalyzeResponse {
-  return (
-    isPlainObject(data) &&
-    (data.analysisMode === 'ai_verified' || data.analysisMode === 'rules_only_fallback') &&
-    Array.isArray(data.findings) &&
-    Array.isArray(data.vagueTerms) &&
-    Array.isArray(data.missingDecisions) &&
-    isPlainObject(data.briefFields) &&
-    Array.isArray(data.checklist) &&
-    Array.isArray(data.clarifications)
-  );
+function processNdjsonStreamLine(
+  line: string,
+  sourceText: string,
+  onProgress?: (message: string) => void
+): BackendAnalyzeResponse | null {
+  const parsed = safeParseJson(line);
+  if (!parsed.ok) {
+    throw new BriefReadyApiError({
+      code: 'INVALID_RESPONSE',
+      endpoint: API_ENDPOINTS.analyzeStream.path,
+      message: parsed.error,
+    });
+  }
+  if (!isPlainObject(parsed.data) || typeof parsed.data.event !== 'string') {
+    throw new BriefReadyApiError({
+      code: 'INVALID_RESPONSE',
+      endpoint: API_ENDPOINTS.analyzeStream.path,
+      message: 'Backend stream emitted an unrecognised event object.',
+    });
+  }
+
+  if (parsed.data.event === 'progress') {
+    if (typeof parsed.data.message === 'string') {
+      onProgress?.(parsed.data.message);
+    }
+    return null;
+  }
+
+  if (parsed.data.event === 'error') {
+    throw new BriefReadyApiError({
+      code: 'HTTP_ERROR',
+      endpoint: API_ENDPOINTS.analyzeStream.path,
+      message:
+        typeof parsed.data.message === 'string' && parsed.data.message.trim()
+          ? parsed.data.message
+          : 'Streaming analysis reported an error.',
+    });
+  }
+
+  if (parsed.data.event === 'complete') {
+    const validated = validateApiAnalyzeResponse(parsed.data.result, sourceText);
+    if (!validated.ok) {
+      throw new BriefReadyApiError({
+        code: 'INVALID_RESPONSE',
+        endpoint: API_ENDPOINTS.analyzeStream.path,
+        message: validated.error,
+      });
+    }
+    return validated.data;
+  }
+
+  return null;
 }
 
 async function consumeNdjsonAnalyzeStream(
   response: Response,
+  sourceText: string,
   onProgress?: (message: string) => void
 ): Promise<BackendAnalyzeResponse> {
   if (!response.body) {
-    throw new Error('Streaming body was unavailable.');
+    throw new BriefReadyApiError({
+      code: 'INVALID_RESPONSE',
+      endpoint: API_ENDPOINTS.analyzeStream.path,
+      message: 'Streaming response body was unavailable.',
+    });
   }
+
   const reader = response.body.getReader();
   const decoder = new TextDecoder();
   let buffer = '';
@@ -62,22 +111,13 @@ async function consumeNdjsonAnalyzeStream(
       const line = buffer.slice(0, newlineIdx).trim();
       buffer = buffer.slice(newlineIdx + 1);
       if (line) {
-        const parsed = safeParseJson(line);
-        if (parsed.ok && isPlainObject(parsed.data)) {
-          if (parsed.data.event === 'progress' && typeof parsed.data.message === 'string') {
-            onProgress?.(parsed.data.message);
-          } else if (parsed.data.event === 'error') {
-            throw new Error(
-              typeof parsed.data.message === 'string'
-                ? parsed.data.message
-                : 'Streaming analysis reported an error.'
-            );
-          } else if (
-            parsed.data.event === 'complete' &&
-            isValidBackendAnalyzeResponse(parsed.data.result)
-          ) {
-            finalResult = parsed.data.result;
-          }
+        const maybeComplete = processNdjsonStreamLine(
+          line,
+          sourceText,
+          onProgress
+        );
+        if (maybeComplete) {
+          finalResult = maybeComplete;
         }
       }
       newlineIdx = buffer.indexOf('\n');
@@ -85,19 +125,23 @@ async function consumeNdjsonAnalyzeStream(
   }
 
   if (buffer.trim()) {
-    const parsed = safeParseJson(buffer.trim());
-    if (
-      parsed.ok &&
-      isPlainObject(parsed.data) &&
-      parsed.data.event === 'complete' &&
-      isValidBackendAnalyzeResponse(parsed.data.result)
-    ) {
-      finalResult = parsed.data.result;
+    const maybeComplete = processNdjsonStreamLine(
+      buffer.trim(),
+      sourceText,
+      onProgress
+    );
+    if (maybeComplete) {
+      finalResult = maybeComplete;
     }
   }
 
   if (!finalResult) {
-    throw new Error('Stream ended before a verified analysis result was received.');
+    throw new BriefReadyApiError({
+      code: 'INVALID_RESPONSE',
+      endpoint: API_ENDPOINTS.analyzeStream.path,
+      message:
+        'Analysis stream ended before a verified analysis result was received.',
+    });
   }
   return finalResult;
 }
@@ -115,12 +159,14 @@ export async function submitRequestDraft(
   }
   const validation = validateClientRequest(payload.requestText);
   if (!validation.valid) {
-    throw new Error(validation.error ?? 'The client request could not be validated.');
+    throw new Error(
+      validation.error ?? 'The client request could not be validated.'
+    );
   }
 
   if (!briefReadyApi.isConfigured()) {
     await new Promise<void>((resolve) => {
-      window.setTimeout(resolve, 650);
+      globalThis.setTimeout(resolve, 650);
     });
 
     const now = new Date().toISOString();
@@ -152,9 +198,26 @@ export async function submitRequestDraft(
       projectType: payload.projectType,
       source: payload.source,
     });
-    analysis = await consumeNdjsonAnalyzeStream(streamRes, onProgress);
+    analysis = await consumeNdjsonAnalyzeStream(
+      streamRes,
+      payload.requestText,
+      onProgress
+    );
   } catch (streamErr) {
-    // If stream parsing failed mid-flight due to network/proxy buffering, try standard POST /analyze
+    // Do not retry 4xx validation/rate-limit/abort errors with a duplicate request
+    if (
+      streamErr instanceof BriefReadyApiError &&
+      (streamErr.code === 'ABORTED' ||
+        streamErr.code === 'BACKEND_NOT_CONFIGURED' ||
+        (streamErr.status !== undefined &&
+          streamErr.status >= 400 &&
+          streamErr.status < 500 &&
+          streamErr.status !== 404 &&
+          streamErr.status !== 405))
+    ) {
+      throw streamErr;
+    }
+
     onProgress?.('Completing standard analysis request...');
     const res = await briefReadyApi.analyze({
       requestText: payload.requestText,
@@ -163,12 +226,22 @@ export async function submitRequestDraft(
     });
     const rawText = await res.text();
     const parsed = safeParseJson(rawText);
-    if (!parsed.ok || !isValidBackendAnalyzeResponse(parsed.data)) {
-      throw streamErr instanceof Error
-        ? streamErr
-        : new Error('Backend returned an unexpected analysis format.');
+    if (!parsed.ok) {
+      throw new BriefReadyApiError({
+        code: 'INVALID_RESPONSE',
+        endpoint: API_ENDPOINTS.analyze.path,
+        message: parsed.error,
+      });
     }
-    analysis = parsed.data;
+    const validated = validateApiAnalyzeResponse(parsed.data, payload.requestText);
+    if (!validated.ok) {
+      throw new BriefReadyApiError({
+        code: 'INVALID_RESPONSE',
+        endpoint: API_ENDPOINTS.analyze.path,
+        message: validated.error,
+      });
+    }
+    analysis = validated.data;
   }
 
   // Persist confirmed-only brief, deliverables checklist, and prioritised clarifications locally

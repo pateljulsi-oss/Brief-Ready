@@ -8,7 +8,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "lint": "tsc --noEmit",
-    "test": "tsx src/tests/validation.test.ts && tsx src/tests/analysis.test.ts && tsx src/tests/regression.test.ts"
+    "test": "tsx src/tests/validation.test.ts && tsx src/tests/analysis.test.ts && tsx src/tests/charts.test.ts && tsx src/tests/regression.test.ts && tsx src/tests/briefSync.test.ts && tsx src/tests/clarificationSync.test.ts && tsx src/tests/scopeSync.test.ts && tsx src/tests/traceability.test.ts && tsx src/tests/pdfCompliance.test.ts && tsx src/tests/storageValidation.test.ts && tsx src/tests/apiValidation.test.ts"
   },
   "dependencies": {
     "lucide-react": "^0.546.0",

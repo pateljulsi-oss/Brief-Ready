@@ -1,4 +1,12 @@
-import { Loader2, FileText, Trash2, CheckCircle2, AlertCircle } from 'lucide-react';
+import {
+  AlertCircle,
+  CheckCircle2,
+  FileText,
+  Info,
+  Loader2,
+  ScanSearch,
+  Trash2,
+} from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '../../components/Button';
 import { Card } from '../../components/Card';
@@ -25,6 +33,7 @@ interface RequestComposerProps {
   validation: ValidationResult;
   showValidationError: boolean;
   isSubmitting: boolean;
+  progressMessage?: string | null;
   submitError: string | null;
   relaxedFont: boolean;
 }
@@ -41,6 +50,7 @@ export function RequestComposer({
   validation,
   showValidationError,
   isSubmitting,
+  progressMessage = null,
   submitError,
   relaxedFont,
 }: RequestComposerProps) {
@@ -50,32 +60,36 @@ export function RequestComposer({
   const isNearLimit =
     !isOverLimit && validation.characterCount >= REQUEST_MAX_CHARS * 0.9;
   const canClear = requestText.length > 0 && !isSubmitting;
+  const hasValidationError =
+    (showValidationError && !validation.valid && Boolean(validation.error)) ||
+    isOverLimit;
 
   const counterColor = isOverLimit
-    ? 'text-[#A63D28] font-medium'
+    ? 'text-light-error font-medium'
     : isNearLimit
-      ? 'text-[#B55436] font-medium'
-      : 'text-[#66605D]';
+      ? 'text-warning font-medium'
+      : 'text-light-on-surface-variant';
 
   return (
-    <Card padding="lg" className="space-y-6">
-      <div className="space-y-3">
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+    <div className="space-y-gutter-lg">
+      {/* Project Category Selector */}
+      <Card padding="md" className="space-y-gutter-sm">
+        <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
           <label
             id="project-type-label"
-            className="text-[14px] font-medium text-[#292329]"
+            className="font-label text-label-lg text-light-on-surface"
           >
-            Project type
+            Project category
           </label>
-          <span className="text-[12.5px] text-[#77716E]">
-            Used to tailor scope context once verification connects
+          <span className="font-body text-body-sm text-light-on-surface-variant">
+            Guides deterministic missing-decision checklists
           </span>
         </div>
 
         <div
           role="radiogroup"
           aria-labelledby="project-type-label"
-          className="flex flex-wrap gap-2"
+          className="flex flex-wrap gap-gutter-sm"
         >
           {PROJECT_TYPES.map((type) => {
             const active = projectType === type;
@@ -87,10 +101,10 @@ export function RequestComposer({
                 aria-checked={active}
                 disabled={isSubmitting}
                 onClick={() => onProjectTypeChange(type)}
-                className={`min-h-[40px] rounded-xl border px-3.5 py-2 text-[13.5px] font-medium whitespace-nowrap transition-colors duration-150 cursor-pointer disabled:cursor-not-allowed disabled:opacity-60 ${
+                className={`min-h-[38px] rounded border px-3.5 py-1.5 font-label text-label-md whitespace-nowrap transition-colors duration-[120ms] cursor-pointer disabled:cursor-not-allowed disabled:opacity-60 ${
                   active
-                    ? 'border-[#542846] bg-[#542846] text-white'
-                    : 'border-[#E6DDD0] bg-[#FAF7F2] text-[#4B4543] hover:border-[#C9B9A6] hover:bg-[#F3ECE1] hover:text-[#292329]'
+                    ? 'border-light-primary bg-light-primary text-light-on-primary'
+                    : 'border-light-outline-variant bg-light-surface-container-low text-light-on-surface-variant hover:border-light-outline hover:text-light-on-surface'
                 }`}
               >
                 {type}
@@ -98,47 +112,109 @@ export function RequestComposer({
             );
           })}
         </div>
-      </div>
+      </Card>
 
-      <div className="space-y-2.5 border-t border-[#EDE6DB] pt-6">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div>
+      {/* Validation Alert Banner */}
+      {hasValidationError ? (
+        <div
+          role="alert"
+          className="flex items-start gap-gutter-sm rounded border border-light-error bg-light-error-container p-gutter-md text-light-on-error-container"
+        >
+          <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
+          <div className="flex flex-col gap-gutter-xs">
+            <span className="font-label text-label-lg">
+              Request cannot be analysed yet
+            </span>
+            <span className="font-body text-body-sm">{validation.error}</span>
+          </div>
+        </div>
+      ) : null}
+
+      {/* Loading / Streaming Verification Panel */}
+      {isSubmitting ? (
+        <div
+          role="status"
+          aria-live="polite"
+          className="flex flex-col gap-gutter-md rounded-md border border-light-outline-variant bg-light-surface-container-lowest p-gutter-lg shadow-[var(--shadow-card)]"
+        >
+          <div className="flex items-center justify-between gap-gutter-sm">
+            <div className="flex items-center gap-gutter-sm">
+              <Loader2
+                className="h-5 w-5 animate-spin text-light-primary"
+                aria-hidden="true"
+              />
+              <span className="font-title text-title-md text-light-on-surface">
+                Running extraction &amp; Python verification…
+              </span>
+            </div>
+            <span className="font-mono text-mono-sm text-light-on-surface-variant">
+              {validation.wordCount.toLocaleString()} words
+            </span>
+          </div>
+          <p className="border-t border-light-outline-variant pt-gutter-sm font-body text-body-sm text-light-on-surface-variant">
+            {progressMessage ||
+              'Checking input readability, candidate extractions, and verbatim source offsets…'}
+          </p>
+        </div>
+      ) : null}
+
+      {/* Tactile Raw Client Request Sheet */}
+      <div
+        className={`flex flex-col rounded-md border bg-light-surface-container-lowest shadow-[var(--shadow-card)] ${
+          hasValidationError
+            ? 'border-light-error'
+            : 'border-light-outline-variant'
+        }`}
+      >
+        <div className="flex flex-wrap items-center justify-between gap-gutter-sm border-b border-light-outline-variant bg-light-surface-container-low px-gutter-lg py-gutter-sm">
+          <div className="flex flex-wrap items-center gap-gutter-sm">
             <label
               htmlFor="client-request-textarea"
-              className="text-[14px] font-medium text-[#292329]"
+              className="font-label text-label-md text-light-on-surface"
             >
-              Client project request
+              Raw Client Request Text
             </label>
             {source === 'sample' && requestText.trim().length > 0 ? (
-              <p className="mt-0.5 text-[12.5px] text-[#8C5B4A]">
-                Loaded from illustrative sample template · Edit freely before saving
-              </p>
+              <span className="font-mono text-mono-sm text-light-tertiary">
+                · Sample loaded (editable)
+              </span>
             ) : null}
           </div>
 
-          <button
-            type="button"
-            disabled={isSubmitting}
-            onClick={() => setSamplesOpen((prev) => !prev)}
-            aria-expanded={samplesOpen}
-            className="inline-flex min-h-[38px] items-center gap-1.5 self-start rounded-xl border border-[#DFD5C7] bg-[#F7F2E9] px-3.5 py-1.5 text-[13px] font-medium text-[#542846] transition-colors hover:bg-[#EFE7DA] sm:self-auto cursor-pointer disabled:opacity-60"
-          >
-            <FileText className="h-4 w-4" aria-hidden="true" />
-            <span>{samplesOpen ? 'Hide samples' : 'Load sample request'}</span>
-          </button>
+          <div className="flex items-center gap-gutter-md">
+            <button
+              type="button"
+              disabled={isSubmitting}
+              onClick={() => setSamplesOpen((prev) => !prev)}
+              aria-expanded={samplesOpen}
+              className="inline-flex items-center gap-1 font-label text-label-sm text-light-primary hover:underline cursor-pointer disabled:opacity-60"
+            >
+              <FileText className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{samplesOpen ? 'Hide samples' : 'Insert sample request'}</span>
+            </button>
+            <button
+              type="button"
+              disabled={!canClear}
+              onClick={onClear}
+              className="inline-flex items-center gap-1 font-label text-label-sm text-light-on-surface-variant hover:text-light-on-surface cursor-pointer disabled:cursor-not-allowed disabled:opacity-45"
+            >
+              <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Clear</span>
+            </button>
+          </div>
         </div>
 
         {samplesOpen ? (
-          <div className="rounded-xl border border-[#E6DDD0] bg-[#FAF7F2] p-4">
-            <div className="mb-3 flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
-              <p className="text-[13px] font-medium text-[#292329]">
-                Sample client inquiries (demo data)
+          <div className="border-b border-light-outline-variant bg-light-surface-container-low p-gutter-md">
+            <div className="mb-gutter-sm flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
+              <p className="font-label text-label-md text-light-on-surface">
+                Sample client inquiries (illustrative templates)
               </p>
-              <p className="text-[12px] text-[#77716E]">
-                Choose one to populate the editor
+              <p className="font-body text-body-sm text-light-on-surface-variant">
+                Select one to populate the editor
               </p>
             </div>
-            <div className="grid gap-2.5 sm:grid-cols-2">
+            <div className="grid gap-gutter-sm sm:grid-cols-2">
               {SAMPLE_REQUESTS.map((sample) => (
                 <button
                   key={sample.id}
@@ -147,15 +223,15 @@ export function RequestComposer({
                     onLoadSample(sample);
                     setSamplesOpen(false);
                   }}
-                  className="flex flex-col items-start gap-1 rounded-xl border border-[#E6DDD0] bg-white p-3.5 text-left transition-colors hover:border-[#C76545] hover:bg-[#FFFBF8] cursor-pointer"
+                  className="flex flex-col items-start gap-1 rounded border border-light-outline-variant bg-light-surface-container-lowest p-3.5 text-left transition-colors duration-[120ms] hover:border-light-primary cursor-pointer"
                 >
-                  <span className="text-[12px] font-medium text-[#8C5B4A]">
+                  <span className="font-mono text-mono-sm text-light-primary">
                     {sample.projectType}
                   </span>
-                  <span className="text-[14px] font-medium text-[#292329]">
+                  <span className="font-title text-title-md text-light-on-surface">
                     {sample.label}
                   </span>
-                  <span className="text-[12.5px] leading-[1.45] text-[#66605D]">
+                  <span className="font-body text-body-sm text-light-on-surface-variant">
                     {sample.summary}
                   </span>
                 </button>
@@ -169,47 +245,24 @@ export function RequestComposer({
           value={requestText}
           onChange={(event) => onRequestTextChange(event.target.value)}
           disabled={isSubmitting}
-          placeholder="Paste the client's email, inquiry form message, discovery call notes, or project summary here…"
-          aria-invalid={showValidationError && !validation.valid}
+          placeholder="Paste the client's original email, inquiry message, or discovery call notes here. Avoid cleaning up their wording—BriefReady preserves ambiguity so you can verify it."
+          aria-invalid={hasValidationError}
           aria-describedby="request-helper-row request-validation-msg"
           rows={11}
-          className={`w-full resize-y rounded-xl border bg-[#FFFEFC] px-4 py-3.5 leading-[1.65] text-[#292329] placeholder:text-[#968E88] transition-colors focus:border-[#542846] focus:bg-white focus:outline-none disabled:bg-[#F5F0E8] disabled:text-[#66605D] ${
-            relaxedFont ? 'text-[16px]' : 'text-[14.5px]'
-          } ${
-            (showValidationError && !validation.valid) || isOverLimit
-              ? 'border-[#C76545]'
-              : 'border-[#DDD3C5]'
+          className={`w-full resize-y border-0 bg-light-surface-container-lowest p-gutter-lg leading-relaxed text-light-on-surface placeholder:text-light-on-surface-variant/75 focus:ring-0 focus:outline-none disabled:bg-light-surface-container-low disabled:text-light-on-surface-variant ${
+            relaxedFont ? 'text-[16px]' : 'text-body-md'
           }`}
         />
 
-        <div
-          id="request-helper-row"
-          className="flex flex-col gap-1.5 text-[12.5px] sm:flex-row sm:items-center sm:justify-between"
-        >
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[#77716E]">
-            <span className="tabular-nums">
-              {validation.wordCount.toLocaleString()}{' '}
-              {validation.wordCount === 1 ? 'word' : 'words'}
-            </span>
-            <span aria-hidden="true">·</span>
-            <span>Minimum 30 characters</span>
-            <span aria-hidden="true">·</span>
-            <span>Stored only in your browser</span>
-          </div>
-
-          <p className={`font-mono text-[12.5px] tabular-nums ${counterColor}`}>
-            {formatCharacterLimit(validation.characterCount, REQUEST_MAX_CHARS)}
-          </p>
-        </div>
-
-        <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#EFE9DE]">
+        {/* Character Progress Bar */}
+        <div className="h-1 w-full bg-light-surface-container">
           <div
             className={`h-full transition-all duration-150 ${
               isOverLimit
-                ? 'bg-[#A63D28]'
+                ? 'bg-light-error'
                 : isNearLimit
-                  ? 'bg-[#C76545]'
-                  : 'bg-[#542846]'
+                  ? 'bg-warning'
+                  : 'bg-light-primary'
             }`}
             style={{
               width: `${Math.min(
@@ -220,60 +273,68 @@ export function RequestComposer({
           />
         </div>
 
-        <div id="request-validation-msg" className="space-y-2.5 pt-1">
-          {(showValidationError && validation.error) || isOverLimit ? (
-            <div
-              role="alert"
-              className="flex items-start gap-2 text-[13.5px] text-[#A63D28]"
-            >
-              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>{validation.error}</span>
-            </div>
-          ) : validation.warning ? (
-            <p className="text-[13.5px] text-[#B55436]">{validation.warning}</p>
-          ) : validation.valid ? (
-            <div className="flex items-center gap-2 text-[13px] text-[#5C6C4F]">
-              <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>Input length and readability checks passed.</span>
-            </div>
-          ) : null}
+        {/* Bottom Metadata & Action Strip */}
+        <div
+          id="request-helper-row"
+          className="flex flex-col gap-gutter-md border-t border-light-outline-variant bg-light-surface-container-low px-gutter-lg py-gutter-md sm:flex-row sm:items-center sm:justify-between"
+        >
+          <div className="flex flex-wrap items-center gap-x-gutter-sm gap-y-1 font-mono text-mono-sm text-light-on-surface-variant">
+            <Info className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span className={counterColor}>
+              {formatCharacterLimit(validation.characterCount, REQUEST_MAX_CHARS)} chars
+            </span>
+            <span aria-hidden="true">·</span>
+            <span className="tabular-nums">
+              {validation.wordCount.toLocaleString()}{' '}
+              {validation.wordCount === 1 ? 'word' : 'words'}
+            </span>
+            <span aria-hidden="true">·</span>
+            <span>Min 30 chars</span>
+          </div>
 
-          {submitError ? (
-            <SectionNotice tone="error" title="Could not save request draft">
-              {submitError}
-            </SectionNotice>
-          ) : null}
+          <div className="flex flex-wrap items-center gap-gutter-sm">
+            <Button
+              variant="primary"
+              size="md"
+              disabled={isSubmitting || isOverLimit}
+              onClick={onSubmit}
+              className="w-full sm:w-auto"
+            >
+              {isSubmitting ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                  <span>Analysing…</span>
+                </>
+              ) : (
+                <>
+                  <ScanSearch className="h-4 w-4" aria-hidden="true" />
+                  <span>Analyse Request</span>
+                </>
+              )}
+            </Button>
+          </div>
         </div>
       </div>
 
-      <div className="flex flex-col-reverse gap-3 border-t border-[#EDE6DB] pt-5 sm:flex-row sm:items-center sm:justify-between">
-        <Button
-          variant="secondary"
-          disabled={!canClear}
-          onClick={onClear}
-          className="w-full sm:w-auto"
-        >
-          <Trash2 className="h-4 w-4 text-[#77716E]" aria-hidden="true" />
-          <span>Clear request</span>
-        </Button>
+      {/* Inline Feedback Row */}
+      <div id="request-validation-msg" className="space-y-gutter-sm">
+        {!hasValidationError && validation.warning ? (
+          <p className="font-body text-body-sm text-warning">
+            {validation.warning}
+          </p>
+        ) : !hasValidationError && validation.valid ? (
+          <div className="flex items-center gap-gutter-xs font-body text-body-sm text-light-secondary">
+            <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>Input length and readability checks passed.</span>
+          </div>
+        ) : null}
 
-        <Button
-          variant="primary"
-          size="lg"
-          disabled={isSubmitting || isOverLimit}
-          onClick={onSubmit}
-          className="w-full sm:w-auto"
-        >
-          {isSubmitting ? (
-            <>
-              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-              <span>Validating &amp; saving…</span>
-            </>
-          ) : (
-            <span>Analyse Request</span>
-          )}
-        </Button>
+        {submitError ? (
+          <SectionNotice tone="error" title="Could not complete request analysis">
+            {submitError}
+          </SectionNotice>
+        ) : null}
       </div>
-    </Card>
+    </div>
   );
 }

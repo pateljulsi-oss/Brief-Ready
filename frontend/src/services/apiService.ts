@@ -3,7 +3,11 @@ import {
   type ApiCallOptions,
   type ApiServiceErrorShape,
 } from '../types/api';
-import { extractErrorMessage, safeParseJson } from '../utils/apiResponseGuard';
+import {
+  extractErrorMessage,
+  safeParseJson,
+  validateExternalApiUrl,
+} from '../utils/apiResponseGuard';
 
 export class BriefReadyApiError extends Error implements ApiServiceErrorShape {
   code: ApiServiceErrorShape['code'];
@@ -20,8 +24,13 @@ export class BriefReadyApiError extends Error implements ApiServiceErrorShape {
 }
 
 export function getApiBaseUrl(): string {
-  const configured = import.meta.env?.VITE_API_BASE_URL;
-  return typeof configured === 'string' ? configured.trim().replace(/\/+$/, '') : '';
+  const viteConfigured = import.meta.env?.VITE_API_BASE_URL;
+  const nodeConfigured =
+    typeof process !== 'undefined' ? process.env?.VITE_API_BASE_URL : undefined;
+  const configured = viteConfigured ?? nodeConfigured;
+  if (typeof configured !== 'string') return '';
+  const trimmed = configured.trim().replace(/\/+$/, '');
+  return validateExternalApiUrl(trimmed) ? trimmed : '';
 }
 
 export function isBackendConfigured(): boolean {
@@ -35,7 +44,7 @@ function requireBaseUrl(endpointPath: string): string {
       code: 'BACKEND_NOT_CONFIGURED',
       endpoint: endpointPath,
       message:
-        'Backend API URL is not configured (set VITE_API_BASE_URL when the backend service is deployed).',
+        'Backend API URL is missing or invalid (set VITE_API_BASE_URL to an http:// or https:// URL).',
     });
   }
   return baseUrl;
@@ -57,7 +66,7 @@ async function performRequest(
   const timeoutMs = options?.timeoutMs ?? DEFAULT_TIMEOUT_MS;
   const timeoutId =
     timeoutMs > 0
-      ? window.setTimeout(() => {
+      ? globalThis.setTimeout(() => {
           timedOut = true;
           controller.abort();
         }, timeoutMs)
@@ -66,7 +75,7 @@ async function performRequest(
   const onExternalAbort = () => controller.abort();
   if (options?.signal) {
     if (options.signal.aborted) {
-      if (timeoutId !== undefined) window.clearTimeout(timeoutId);
+      if (timeoutId !== undefined) globalThis.clearTimeout(timeoutId);
       throw new BriefReadyApiError({
         code: 'ABORTED',
         endpoint: path,
@@ -138,14 +147,11 @@ async function performRequest(
           : `Could not reach ${path}.`,
     });
   } finally {
-    if (timeoutId !== undefined) window.clearTimeout(timeoutId);
+    if (timeoutId !== undefined) globalThis.clearTimeout(timeoutId);
     options?.signal?.removeEventListener('abort', onExternalAbort);
   }
 }
 
-/**
- * Replaceable frontend transport interface matching the backend endpoints.
- */
 export const briefReadyApi = {
   isConfigured: isBackendConfigured,
   getBaseUrl: getApiBaseUrl,
